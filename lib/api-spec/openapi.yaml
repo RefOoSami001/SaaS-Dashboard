@@ -1,30 +1,30 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
-  version: 0.1.0
-  description: API specification
+  version: 1.0.0
+  description: WhatsApp AI SaaS Platform API
 servers:
-  - url: /api
-    description: Base API path
+  - url: https://refqoquizbot.onrender.com
+    description: Production API server
 tags:
-  - name: health
-    description: Health operations
-paths:
-  /healthz:
-    get:
-      operationId: healthCheck
-      tags: [health]
-      summary: Health check
-      description: Returns server health status
-      responses:
-        "200":
-          description: Healthy
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HealthStatus"
+  - name: auth
+    description: Authentication operations
+  - name: sessions
+    description: WhatsApp session management
+  - name: messages
+    description: Message sending
+  - name: ai-agents
+    description: AI agent configuration
+  - name: contacts
+    description: Contact management
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +34,1173 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+          required:
+            - code
+            - message
+      required:
+        - success
+        - error
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - email
+
+    AuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            token:
+              type: string
+            user:
+              $ref: '#/components/schemas/User'
+          required:
+            - token
+            - user
+      required:
+        - success
+        - data
+
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+      required:
+        - email
+        - password
+
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    Session:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        publicId:
+          type: string
+        status:
+          type: string
+          enum: [disconnected, connecting, qr_pending, connected, error]
+        phoneNumber:
+          type: string
+          nullable: true
+        label:
+          type: string
+          nullable: true
+        qrCode:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - status
+
+    CreateSessionRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 250
+
+    CreateSessionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/Session'
+      required:
+        - success
+        - data
+
+    ListSessionsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          oneOf:
+            - type: array
+              items:
+                $ref: '#/components/schemas/Session'
+            - type: object
+              properties:
+                sessions:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Session'
+                total:
+                  type: integer
+      required:
+        - success
+        - data
+
+    GetSessionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/Session'
+      required:
+        - success
+        - data
+
+    StartSessionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            session:
+              $ref: '#/components/schemas/Session'
+            sessionId:
+              type: string
+            status:
+              type: string
+            qrCode:
+              type: string
+              nullable: true
+            expiresIn:
+              oneOf:
+                - type: string
+                - type: integer
+          required: []
+      required:
+        - success
+        - data
+
+    StopSessionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            ok:
+              type: boolean
+            sessionId:
+              type: string
+            status:
+              type: string
+            message:
+              type: string
+      required:
+        - success
+        - data
+
+    DeleteSessionResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            ok:
+              type: boolean
+      required:
+        - success
+        - data
+
+    SendMessageRequest:
+      type: object
+      properties:
+        to:
+          type: string
+          minLength: 5
+          maxLength: 64
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4096
+      required:
+        - to
+        - text
+
+    SendMessageResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            ok:
+              type: boolean
+            messageId:
+              type: string
+      required:
+        - success
+        - data
+
+    BulkSendRequest:
+      type: object
+      properties:
+        recipients:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 500
+        text:
+          type: string
+          maxLength: 4096
+        mediaUrl:
+          type: string
+        minDelayMs:
+          type: integer
+          minimum: 0
+        maxDelayMs:
+          type: integer
+          minimum: 0
+      required:
+        - recipients
+
+    BulkSendResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            ok:
+              type: boolean
+            queueId:
+              type: string
+            estimatedCompletionTime:
+              type: string
+      required:
+        - success
+        - data
+
+    TypingIndicator:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        typingDurationMs:
+          type: integer
+          minimum: 100
+          maximum: 3000
+        durationMs:
+          type: integer
+          minimum: 100
+          maximum: 3000
+        minWordCount:
+          type: integer
+          minimum: 1
+          maximum: 100
+
+    AiAgent:
+      type: object
+      properties:
+        id:
+          type: string
+        sessionId:
+          type: string
+        businessName:
+          type: string
+        businessDescription:
+          type: string
+        servicesAndProducts:
+          type: string
+          nullable: true
+        languagePreference:
+          type: string
+        toneOfVoice:
+          type: string
+        enabled:
+          type: boolean
+        hasGeminiKey:
+          type: boolean
+        typingIndicator:
+          $ref: '#/components/schemas/TypingIndicator'
+        memoryRetentionMessageCount:
+          type: integer
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    CreateUpdateAgentRequest:
+      type: object
+      properties:
+        businessName:
+          type: string
+          minLength: 1
+          maxLength: 500
+        businessDescription:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        servicesAndProducts:
+          type: string
+          maxLength: 4000
+        languagePreference:
+          type: string
+          maxLength: 32
+        toneOfVoice:
+          type: string
+          maxLength: 500
+        geminiApiKey:
+          type: string
+          minLength: 10
+        enabled:
+          type: boolean
+        typingIndicator:
+          $ref: '#/components/schemas/TypingIndicator'
+        memoryRetentionMessageCount:
+          type: integer
+          minimum: 1
+          maximum: 500
+      required:
+        - businessName
+        - businessDescription
+        - toneOfVoice
+
+    PatchAgentRequest:
+      type: object
+      properties:
+        businessName:
+          type: string
+          maxLength: 500
+        businessDescription:
+          type: string
+          maxLength: 8000
+        servicesAndProducts:
+          type: string
+          maxLength: 4000
+        languagePreference:
+          type: string
+          maxLength: 32
+        toneOfVoice:
+          type: string
+          maxLength: 500
+        geminiApiKey:
+          type: string
+          minLength: 10
+        enabled:
+          type: boolean
+        typingIndicator:
+          $ref: '#/components/schemas/TypingIndicator'
+        memoryRetentionMessageCount:
+          type: integer
+          minimum: 1
+          maximum: 500
+
+    AgentResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/AiAgent'
+      required:
+        - success
+        - data
+
+    ListAgentsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AiAgent'
+      required:
+        - success
+        - data
+
+    DeleteAgentResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            message:
+              type: string
+            sessionId:
+              type: string
+      required:
+        - success
+        - data
+
+    Contact:
+      type: object
+      properties:
+        id:
+          type: string
+        phoneNumber:
+          type: string
+        waJid:
+          type: string
+        name:
+          type: string
+          nullable: true
+        isBusiness:
+          type: boolean
+          nullable: true
+        lastSeen:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    SyncContactsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            syncCount:
+              type: integer
+            newContacts:
+              type: integer
+            updatedCount:
+              type: integer
+      required:
+        - success
+        - data
+
+    ListContactsResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            contacts:
+              type: array
+              items:
+                $ref: '#/components/schemas/Contact'
+            total:
+              type: integer
+      required:
+        - success
+        - data
+
+    DeleteContactResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            ok:
+              type: boolean
+      required:
+        - success
+        - data
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        "201":
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "409":
+          description: Email already in use
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "422":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Authenticate and receive JWT token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "422":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sessions:
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a new WhatsApp session
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSessionRequest'
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateSessionResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List all WhatsApp sessions for authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Sessions list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListSessionsResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sessions/{sessionId}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get details of a specific WhatsApp session
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetSessionResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Permanently delete a WhatsApp session
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteSessionResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sessions/{sessionId}/start:
+    post:
+      operationId: startSession
+      tags: [sessions]
+      summary: Start WhatsApp session and get QR code
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session started with QR code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartSessionResponse'
+        "400":
+          description: Session already connecting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sessions/{sessionId}/stop:
+    post:
+      operationId: stopSession
+      tags: [sessions]
+      summary: Stop and disconnect WhatsApp session
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session stopped
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StopSessionResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sessions/{sessionId}/send:
+    post:
+      operationId: sendMessage
+      tags: [messages]
+      summary: Send a single message to a WhatsApp contact
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        "200":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendMessageResponse'
+        "400":
+          description: Bad request (session not connected, invalid phone, etc.)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Session not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sessions/{sessionId}/send-bulk:
+    post:
+      operationId: sendBulkMessages
+      tags: [messages]
+      summary: Send bulk messages to multiple contacts
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkSendRequest'
+      responses:
+        "200":
+          description: Bulk messages queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BulkSendResponse'
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /sessions/{sessionId}/ai-agent:
+    get:
+      operationId: getAiAgent
+      tags: [ai-agents]
+      summary: Get AI agent configuration for a session
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Agent configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Agent not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      operationId: createOrUpdateAiAgent
+      tags: [ai-agents]
+      summary: Create or update AI agent configuration
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUpdateAgentRequest'
+      responses:
+        "200":
+          description: Agent updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentResponse'
+        "201":
+          description: Agent created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentResponse'
+        "400":
+          description: Validation error (e.g., missing Gemini key)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    patch:
+      operationId: patchAiAgent
+      tags: [ai-agents]
+      summary: Partially update AI agent configuration
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchAgentRequest'
+      responses:
+        "200":
+          description: Agent patched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentResponse'
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Agent not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      operationId: deleteAiAgent
+      tags: [ai-agents]
+      summary: Delete AI agent configuration
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Agent deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteAgentResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Agent not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /ai-agents:
+    get:
+      operationId: listAiAgents
+      tags: [ai-agents]
+      summary: List all AI agents for the authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of AI agents
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAgentsResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /contacts/{sessionId}/sync:
+    post:
+      operationId: syncContacts
+      tags: [contacts]
+      summary: Sync contacts from WhatsApp
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Contacts synced
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncContactsResponse'
+        "400":
+          description: Session not connected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /contacts/{sessionId}:
+    get:
+      operationId: listContacts
+      tags: [contacts]
+      summary: List contacts for a session with pagination
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: Contacts list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListContactsResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /contacts/{contactId}:
+    delete:
+      operationId: deleteContact
+      tags: [contacts]
+      summary: Delete a contact
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: contactId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Contact deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteContactResponse'
+        "400":
+          description: Invalid ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        "404":
+          description: Contact not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'

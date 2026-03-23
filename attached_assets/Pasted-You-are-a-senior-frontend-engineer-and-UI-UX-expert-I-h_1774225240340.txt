@@ -1,0 +1,206 @@
+You are a senior frontend engineer and UI/UX expert.
+
+I have already built a complete backend for a WhatsApp AI SaaS platform. Your job is to build a fully functional, production-ready frontend that connects perfectly with the backend APIs.
+
+⚡ Tech Stack Requirements:
+- React.js (with Vite or Next.js preferred)
+- TypeScript
+- Tailwind CSS
+- Axios (for API calls)
+- React Query (for data fetching & caching)
+- Zustand or Redux Toolkit (state management)
+- React Router (if not using Next.js)
+- Clean modular architecture
+
+---
+
+🎯 Project Goal:
+Build a modern SaaS dashboard similar to:
+- Twilio
+- WATI
+- Meta Business Suite
+
+The UI must be:
+- Clean
+- Responsive (mobile + desktop)
+- Fast
+- Professional
+- Dark/Light mode support
+
+---
+
+🔐 AUTHENTICATION FLOW:
+
+Pages:
+1. Register Page
+2. Login Page
+
+Features:
+- Store JWT token securely (localStorage or cookies)
+- Auto redirect if logged in
+- Protected routes
+- Logout functionality
+- Handle API errors (invalid credentials, validation, etc.)
+
+---
+
+📊 DASHBOARD:
+
+Main dashboard page:
+- Overview cards:
+  - Total Sessions
+  - Connected Sessions
+  - Total Contacts
+  - Active AI Agents
+- Recent activity (optional placeholder)
+
+---
+
+📱 SESSIONS MANAGEMENT:
+
+Page: /sessions
+
+Features:
+- List all sessions (GET /sessions)
+- Create session (POST /sessions)
+- Start session (generate QR)
+- Display QR code when status = qr_pending
+- Show session status (connected, disconnected, etc.)
+- Stop session
+- Delete session
+
+UI:
+- Cards or table layout
+- Status badges (color-coded)
+- Action buttons per session
+
+---
+
+💬 SEND MESSAGE PAGE:
+
+Page: /send
+
+Features:
+- Select session
+- Input phone number
+- Input message text
+- Send message (POST /sessions/:id/send)
+- Show success/error toast
+
+---
+
+📢 BULK MESSAGING:
+
+Page: /bulk
+
+Features:
+- Upload or paste multiple numbers
+- Message input
+- Optional media URL
+- Delay controls (min/max)
+- Show queue status
+
+---
+
+🤖 AI AGENT CONFIGURATION:
+
+Page: /ai-agent/:sessionId
+
+Features:
+- Get agent config (GET)
+- Create/Update (PUT)
+- Partial update (PATCH)
+- Enable/Disable agent
+- Fields:
+  - businessName
+  - description
+  - services
+  - tone
+  - language
+  - memory count
+  - typing indicator settings
+
+UI:
+- Form with sections
+- Toggle switches
+- Save button with loading state
+
+---
+
+👥 CONTACTS PAGE:
+
+Page: /contacts/:sessionId
+
+Features:
+- List contacts (pagination)
+- Search
+- Delete contact
+- Sync contacts button
+
+---
+
+⚙️ GLOBAL FEATURES:
+
+- API service layer (centralized Axios instance)
+- Auto attach JWT token to headers
+- Global error handler
+- Toast notifications (success/error)
+- Loading states (skeleton loaders)
+- Empty states (no data UI)
+- Confirmation modals (delete actions)
+- Rate limit error handling (429)
+
+---
+
+🎨 UI/UX REQUIREMENTS:
+
+- Sidebar navigation:
+  - Dashboard
+  - Sessions
+  - Send Message
+  - Bulk Messaging
+  - Contacts
+  - AI Agents
+
+- Topbar:
+  - User info
+  - Logout
+
+- Use modern SaaS design patterns:
+  - Cards
+  - Soft shadows
+  - Rounded corners
+  - Smooth animations
+
+---
+
+📦 BONUS (IMPORTANT):
+
+- Environment config (.env for API base URL)
+- Reusable components:
+  - Button
+  - Input
+  - Modal
+  - Badge
+  - Loader
+- Code must be clean, scalable, and production-ready
+
+---
+
+🚨 IMPORTANT:
+
+- Use the exact API structure provided
+- Handle all error codes properly
+- Do not mock data — connect real APIs
+- Ensure full compatibility with backend
+
+---
+
+Now build the full frontend project with:
+- Folder structure
+- Components
+- Pages
+- API integration
+- State management
+
+Make it look like a real SaaS product ready to sell.

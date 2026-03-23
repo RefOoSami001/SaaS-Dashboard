@@ -1,0 +1,18 @@
+packages:
+  "axios": "Centralized API client for direct requests to external base URL"
+  "zustand": "Global state management for auth and theme"
+  "framer-motion": "Smooth page transitions and component animations"
+  "date-fns": "Formatting dates in contacts and sessions"
+  "recharts": "Dashboard statistics visualization"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility for merging tailwind classes without style conflicts"
+
+images:
+  - path: "artifacts/whatsapp-dashboard/public/images/auth-bg.png"
+    description: "Abstract 3D glassmorphism background with deep navy blue and glowing emerald green geometric shapes, ultra modern SaaS style"
+    aspect_ratio: "16:9"
+
+notes:
+  - Bypassing generated Orval hooks to enforce direct calls to https://refqoquizbot.onrender.com as requested.
+  - Using Axios with interceptors for global error handling and auth token injection.
+  - Using Zustand for synchronous auth state access across the app.

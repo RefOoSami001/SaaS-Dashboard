@@ -1,0 +1,1056 @@
+{
+  "title": "WhatsApp AI SaaS API - Complete Documentation",
+  "version": "1.0.0",
+  "description": "Complete API documentation with all endpoints, success responses, error codes, and example requests/responses",
+  "baseUrl": "https://refqoquizbot.onrender.com/",
+  "authentication": "Bearer {JWT_TOKEN} (required for all endpoints except /auth/*)",
+  "features": [
+    "User authentication (register/login)",
+    "WhatsApp session management (create, start, stop, delete)",
+    "AI agent configuration per session (Gemini-powered)",
+    "Contact synchronization from WhatsApp",
+    "Send messages (single and bulk with delays)",
+    "Conversation memory management",
+    "Typing indicators",
+    "Rate limiting"
+  ],
+
+  "globalErrorCodes": {
+    "INTERNAL_ERROR": {
+      "status": 500,
+      "description": "Unexpected server error"
+    },
+    "UNAUTHORIZED": {
+      "status": 401,
+      "description": "Missing or invalid JWT token"
+    },
+    "FORBIDDEN": {
+      "status": 403,
+      "description": "User lacks permission to access resource"
+    },
+    "VALIDATION_ERROR": {
+      "status": 400,
+      "description": "Request body validation failed (schema mismatch)"
+    },
+    "NOT_FOUND": {
+      "status": 404,
+      "description": "Resource does not exist"
+    },
+    "CONFLICT": {
+      "status": 409,
+      "description": "Resource conflict (e.g., duplicate email)"
+    }
+  },
+
+  "endpoints": {
+    "auth": {
+      "register": {
+        "method": "POST",
+        "path": "/auth/register",
+        "description": "Create a new user account",
+        "authentication": false,
+        "requestBody": {
+          "email": "user@example.com",
+          "password": "MyPassword123"
+        },
+        "requestValidation": {
+          "email": "required, valid email format, unique",
+          "password": "required, minimum 8 characters"
+        },
+        "successResponse": {
+          "status": 201,
+          "body": {
+            "success": true,
+            "data": {
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+              "user": {
+                "id": "65a8b29c40f78a00011234567",
+                "email": "user@example.com",
+                "createdAt": "2024-03-22T10:30:00Z"
+              }
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 409,
+            "code": "EMAIL_IN_USE",
+            "message": "Email already registered"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "Invalid email format"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "Password must be at least 8 characters"
+          },
+          {
+            "status": 422,
+            "code": "INVALID_INPUT",
+            "message": "Email cannot be empty"
+          },
+          {
+            "status": 422,
+            "code": "INVALID_INPUT",
+            "message": "Password cannot be empty"
+          }
+        ]
+      },
+
+      "login": {
+        "method": "POST",
+        "path": "/auth/login",
+        "description": "Authenticate user and receive JWT token",
+        "authentication": false,
+        "requestBody": {
+          "email": "user@example.com",
+          "password": "MyPassword123"
+        },
+        "requestValidation": {
+          "email": "required, valid email format",
+          "password": "required"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+              "user": {
+                "id": "65a8b29c40f78a00011234567",
+                "email": "user@example.com"
+              }
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "INVALID_CREDENTIALS",
+            "message": "Invalid email or password"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "Invalid email format"
+          },
+          {
+            "status": 422,
+            "code": "INVALID_INPUT",
+            "message": "Email cannot be empty"
+          },
+          {
+            "status": 422,
+            "code": "INVALID_INPUT",
+            "message": "Password cannot be empty"
+          }
+        ]
+      }
+    },
+
+    "sessions": {
+      "createSession": {
+        "method": "POST",
+        "path": "/sessions",
+        "description": "Create a new WhatsApp session",
+        "authentication": true,
+        "requestBody": {
+          "label": "My Business Session"
+        },
+        "requestValidation": {
+          "label": "optional, string (250 chars max)"
+        },
+        "successResponse": {
+          "status": 201,
+          "body": {
+            "success": true,
+            "data": {
+              "sessionId": "sess_abc123xyz789",
+              "status": "disconnected",
+              "label": "My Business Session",
+              "createdAt": "2024-03-22T11:00:00Z"
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 400,
+            "code": "INVALID_USER_ID",
+            "message": "Invalid user ID format"
+          }
+        ]
+      },
+
+      "listSessions": {
+        "method": "GET",
+        "path": "/sessions",
+        "description": "List all WhatsApp sessions for authenticated user",
+        "authentication": true,
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": [
+              {
+                "sessionId": "sess_abc123xyz789",
+                "status": "connected",
+                "phoneNumber": "+201234567890",
+                "label": "Sales Session",
+                "createdAt": "2024-03-20T10:00:00Z"
+              },
+              {
+                "sessionId": "sess_def456uvw012",
+                "status": "qr_pending",
+                "label": "Support Session",
+                "qrCode": "data:image/png;base64,iVBORw0KGgoAAAANS...",
+                "createdAt": "2024-03-22T10:00:00Z"
+              }
+            ]
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          }
+        ]
+      },
+
+      "getSession": {
+        "method": "GET",
+        "path": "/sessions/:sessionId",
+        "description": "Get details of a specific WhatsApp session",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID (e.g., sess_abc123xyz789)"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "sessionId": "sess_abc123xyz789",
+              "status": "connected",
+              "phoneNumber": "+201234567890",
+              "label": "Sales Session",
+              "createdAt": "2024-03-20T10:00:00Z"
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found",
+            "cause": "Invalid sessionId or user doesn't own this session"
+          }
+        ]
+      },
+
+      "startSession": {
+        "method": "POST",
+        "path": "/sessions/:sessionId/start",
+        "description": "Start WhatsApp session and get QR code for scanning",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "session": {
+                "sessionId": "sess_abc123xyz789",
+                "status": "qr_pending",
+                "label": "Sales Session",
+                "createdAt": "2024-03-20T10:00:00Z"
+              },
+              "qrCode": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHQAAAB0CAY...",
+              "expiresIn": "300 seconds"
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found"
+          },
+          {
+            "status": 400,
+            "code": "SESSION_ALREADY_CONNECTING",
+            "message": "Session is already connecting or connected"
+          },
+          {
+            "status": 500,
+            "code": "INTERNAL_ERROR",
+            "message": "Failed to generate QR code"
+          }
+        ]
+      },
+
+      "stopSession": {
+        "method": "POST",
+        "path": "/sessions/:sessionId/stop",
+        "description": "Stop and disconnect WhatsApp session",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "ok": true
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found"
+          },
+          {
+            "status": 500,
+            "code": "INTERNAL_ERROR",
+            "message": "Failed to stop session"
+          }
+        ]
+      },
+
+      "deleteSession": {
+        "method": "DELETE",
+        "path": "/sessions/:sessionId",
+        "description": "Permanently delete a WhatsApp session and all associated data",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "ok": true
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found"
+          }
+        ]
+      },
+
+      "sendMessage": {
+        "method": "POST",
+        "path": "/sessions/:sessionId/send",
+        "description": "Send a single message to a WhatsApp contact",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID"
+        },
+        "requestBody": {
+          "to": "+201234567890",
+          "text": "Hello! This is a test message."
+        },
+        "requestValidation": {
+          "to": "required, 5-64 chars, valid phone number (with or without +)",
+          "text": "required, 1-4096 chars"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "ok": true,
+              "messageId": "msg_123456"
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found"
+          },
+          {
+            "status": 400,
+            "code": "SESSION_NOT_CONNECTED",
+            "message": "Session is not connected to WhatsApp"
+          },
+          {
+            "status": 400,
+            "code": "INVALID_PHONE_NUMBER",
+            "message": "Invalid phone number format"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "Text is required and must be 1-4096 characters"
+          },
+          {
+            "status": 429,
+            "code": "RATE_LIMIT_EXCEEDED",
+            "message": "Too many messages, please wait before sending more"
+          },
+          {
+            "status": 500,
+            "code": "INTERNAL_ERROR",
+            "message": "Failed to send message"
+          }
+        ]
+      },
+
+      "sendBulkMessages": {
+        "method": "POST",
+        "path": "/sessions/:sessionId/send-bulk",
+        "description": "Send bulk messages to multiple contacts with customizable delays",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID"
+        },
+        "requestBody": {
+          "recipients": ["+201234567890", "+201234567891", "+201234567892"],
+          "text": "Hello! Promotional message.",
+          "mediaUrl": "https://example.com/image.jpg",
+          "mediaCaption": "Check this out!",
+          "mimeType": "image/jpeg",
+          "minDelayMs": 15000,
+          "maxDelayMs": 50000
+        },
+        "requestValidation": {
+          "recipients": "required, array, 1-500 items, each 5-64 chars",
+          "text": "optional but either text or mediaUrl required, max 4096 chars",
+          "mediaUrl": "optional, valid URL",
+          "mediaCaption": "optional, max 2048 chars",
+          "mimeType": "optional, default image/jpeg",
+          "minDelayMs": "optional, 1000-300000ms, default 15000",
+          "maxDelayMs": "optional, 1000-300000ms, default 50000, must be >= minDelayMs"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "ok": true,
+              "queueId": "queue_xyz789abc123",
+              "totalRecipients": 3,
+              "estimatedCompletionTime": "2 minutes"
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found"
+          },
+          {
+            "status": 400,
+            "code": "SESSION_NOT_CONNECTED",
+            "message": "Session is not connected to WhatsApp"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "Either text or mediaUrl (or both) must be provided"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "minDelayMs must be less than or equal to maxDelayMs"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "Recipients array must contain 1-500 items"
+          },
+          {
+            "status": 400,
+            "code": "INVALID_MEDIA_URL",
+            "message": "Media URL is invalid or inaccessible"
+          },
+          {
+            "status": 429,
+            "code": "RATE_LIMIT_EXCEEDED",
+            "message": "Too many bulk operations, please wait"
+          },
+          {
+            "status": 500,
+            "code": "INTERNAL_ERROR",
+            "message": "Failed to queue bulk messages"
+          }
+        ]
+      }
+    },
+
+    "aiAgent": {
+      "getAgentForSession": {
+        "method": "GET",
+        "path": "/sessions/:sessionId/ai-agent",
+        "description": "Get AI agent configuration for a specific session",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "agentId": "agent_abc123",
+              "sessionPublicId": "sess_xyz789",
+              "sessionLabel": "Sales Bot",
+              "businessName": "TechCorp",
+              "businessDescription": "Leading technology company providing innovative solutions",
+              "servicesAndProducts": "Software development, consulting, support",
+              "languagePreference": "Auto",
+              "toneOfVoice": "Professional and friendly",
+              "enabled": true,
+              "hasGeminiKey": true,
+              "typingIndicator": {
+                "enabled": true,
+                "typingDurationMs": 1000,
+                "minWordCount": 5
+              },
+              "memoryRetentionMessageCount": 50,
+              "updatedAt": "2024-03-22T12:00:00Z"
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found"
+          },
+          {
+            "status": 404,
+            "code": "AGENT_NOT_FOUND",
+            "message": "No AI agent configured for this session"
+          }
+        ]
+      },
+
+      "createOrUpdateAgent": {
+        "method": "PUT",
+        "path": "/sessions/:sessionId/ai-agent",
+        "description": "Create or update AI agent configuration for a session (full replacement)",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID"
+        },
+        "requestBody": {
+          "geminiApiKey": "AIzaSyB...",
+          "businessName": "TechCorp",
+          "businessDescription": "We provide cutting-edge technology solutions",
+          "servicesAndProducts": "Web development, mobile apps, consulting",
+          "languagePreference": "Auto",
+          "toneOfVoice": "Professional and friendly with a touch of humor",
+          "enabled": true,
+          "typingIndicator": {
+            "enabled": true,
+            "typingDurationMs": 1000,
+            "minWordCount": 5
+          },
+          "memoryRetentionMessageCount": 50
+        },
+        "requestValidation": {
+          "geminiApiKey": "required for new agents (min 10 chars), optional for updates",
+          "businessName": "required, 1-500 chars",
+          "businessDescription": "required, 1-8000 chars",
+          "servicesAndProducts": "optional, max 4000 chars",
+          "languagePreference": "optional, 2-32 chars, default 'Auto'",
+          "toneOfVoice": "required, max 500 chars",
+          "enabled": "optional, boolean, default true",
+          "typingIndicator": "optional, object with enabled, typingDurationMs (100-3000), minWordCount (1-100)",
+          "memoryRetentionMessageCount": "optional, number 1-500, default 50"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "agentId": "agent_abc123",
+              "sessionPublicId": "sess_xyz789",
+              "businessName": "TechCorp",
+              "businessDescription": "We provide cutting-edge technology solutions",
+              "servicesAndProducts": "Web development, mobile apps, consulting",
+              "languagePreference": "Auto",
+              "toneOfVoice": "Professional and friendly with a touch of humor",
+              "enabled": true,
+              "hasGeminiKey": true,
+              "typingIndicator": {
+                "enabled": true,
+                "typingDurationMs": 1000,
+                "minWordCount": 5
+              },
+              "memoryRetentionMessageCount": 50,
+              "updatedAt": "2024-03-22T12:30:00Z"
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found"
+          },
+          {
+            "status": 400,
+            "code": "GEMINI_KEY_REQUIRED",
+            "message": "geminiApiKey is required when creating an agent",
+            "cause": "Creating a new agent requires a valid Gemini API key"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "businessName is required"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "businessDescription is required"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "toneOfVoice is required"
+          },
+          {
+            "status": 400,
+            "code": "INVALID_GEMINI_KEY",
+            "message": "Gemini API key is invalid or not authorized"
+          }
+        ]
+      },
+
+      "patchAgent": {
+        "method": "PATCH",
+        "path": "/sessions/:sessionId/ai-agent",
+        "description": "Partially update AI agent configuration (only provided fields are updated)",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID"
+        },
+        "requestBody": {
+          "toneOfVoice": "Friendly and casual",
+          "enabled": false,
+          "memoryRetentionMessageCount": 100
+        },
+        "requestValidation": {
+          "note": "All fields are optional, at least one field must be provided",
+          "geminiApiKey": "optional, min 10 chars (to update key)",
+          "businessName": "optional, 1-500 chars",
+          "businessDescription": "optional, 1-8000 chars",
+          "servicesAndProducts": "optional, max 4000 chars",
+          "languagePreference": "optional, 2-32 chars",
+          "toneOfVoice": "optional, max 500 chars",
+          "enabled": "optional, boolean",
+          "typingIndicator": "optional, partial update",
+          "memoryRetentionMessageCount": "optional, 1-500"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "agentId": "agent_abc123",
+              "sessionPublicId": "sess_xyz789",
+              "businessName": "TechCorp",
+              "businessDescription": "We provide cutting-edge technology solutions",
+              "servicesAndProducts": "Web development, mobile apps, consulting",
+              "languagePreference": "Auto",
+              "toneOfVoice": "Friendly and casual",
+              "enabled": false,
+              "hasGeminiKey": true,
+              "typingIndicator": {
+                "enabled": true,
+                "typingDurationMs": 1000,
+                "minWordCount": 5
+              },
+              "memoryRetentionMessageCount": 100,
+              "updatedAt": "2024-03-22T13:00:00Z"
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found"
+          },
+          {
+            "status": 404,
+            "code": "AGENT_NOT_FOUND",
+            "message": "No AI agent configured for this session"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "At least one field is required"
+          },
+          {
+            "status": 400,
+            "code": "INVALID_GEMINI_KEY",
+            "message": "Gemini API key is invalid or not authorized"
+          }
+        ]
+      },
+
+      "deleteAgent": {
+        "method": "DELETE",
+        "path": "/sessions/:sessionId/ai-agent",
+        "description": "Delete AI agent configuration for a session",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "success": true
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found"
+          },
+          {
+            "status": 404,
+            "code": "AGENT_NOT_FOUND",
+            "message": "No AI agent configured for this session"
+          }
+        ]
+      },
+
+      "listAgents": {
+        "method": "GET",
+        "path": "/ai-agents",
+        "description": "List all AI agents for authenticated user (one per session)",
+        "authentication": true,
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": [
+              {
+                "agentId": "agent_abc123",
+                "sessionPublicId": "sess_xyz789",
+                "sessionLabel": "Sales Bot",
+                "businessName": "TechCorp",
+                "businessDescription": "Leading technology company",
+                "servicesAndProducts": "Software development, consulting",
+                "languagePreference": "Auto",
+                "toneOfVoice": "Professional",
+                "enabled": true,
+                "hasGeminiKey": true,
+                "typingIndicator": {
+                  "enabled": true,
+                  "typingDurationMs": 1000,
+                  "minWordCount": 5
+                },
+                "memoryRetentionMessageCount": 50,
+                "updatedAt": "2024-03-22T12:00:00Z"
+              },
+              {
+                "agentId": "agent_def456",
+                "sessionPublicId": "sess_uvw012",
+                "sessionLabel": "Support Bot",
+                "businessName": "TechCorp",
+                "businessDescription": "Support and assistance",
+                "languagePreference": "Auto",
+                "toneOfVoice": "Helpful and patient",
+                "enabled": true,
+                "hasGeminiKey": true,
+                "typingIndicator": {
+                  "enabled": true,
+                  "typingDurationMs": 2000,
+                  "minWordCount": 3
+                },
+                "memoryRetentionMessageCount": 100,
+                "updatedAt": "2024-03-20T15:30:00Z"
+              }
+            ]
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          }
+        ]
+      }
+    },
+
+    "contacts": {
+      "syncContacts": {
+        "method": "POST",
+        "path": "/contacts/:sessionId/sync",
+        "description": "Synchronize contacts from WhatsApp to local database",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "ok": true,
+              "syncedCount": 47,
+              "newContacts": 12,
+              "updatedContacts": 8,
+              "timestamp": "2024-03-22T13:30:00Z"
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found"
+          },
+          {
+            "status": 400,
+            "code": "SESSION_NOT_CONNECTED",
+            "message": "Session is not connected to WhatsApp"
+          },
+          {
+            "status": 500,
+            "code": "SYNC_FAILED",
+            "message": "Failed to synchronize contacts"
+          }
+        ]
+      },
+
+      "listContacts": {
+        "method": "GET",
+        "path": "/contacts/:sessionId",
+        "description": "List contacts for a specific session with pagination and search",
+        "authentication": true,
+        "pathParameters": {
+          "sessionId": "session public ID"
+        },
+        "queryParameters": {
+          "search": "optional, search by name or phone number",
+          "page": "optional, default 1, min 1",
+          "limit": "optional, default 50, min 1, max 200"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "items": [
+                {
+                  "id": "65a9d1e2f3g4h5i6j7k8l9m0",
+                  "phoneNumber": "+201234567890",
+                  "name": "Ahmed Hassan",
+                  "isBusiness": false,
+                  "lastSeen": "2024-03-22T10:15:00Z",
+                  "createdAt": "2024-03-15T09:00:00Z"
+                },
+                {
+                  "id": "65a9d1e2f3g4h5i6j7k8l9m1",
+                  "phoneNumber": "+201000000000",
+                  "name": "Business Account",
+                  "isBusiness": true,
+                  "lastSeen": "2024-03-22T08:30:00Z",
+                  "createdAt": "2024-03-10T14:20:00Z"
+                }
+              ],
+              "total": 47,
+              "page": 1,
+              "limit": 50
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 404,
+            "code": "SESSION_NOT_FOUND",
+            "message": "Session not found"
+          },
+          {
+            "status": 400,
+            "code": "VALIDATION_ERROR",
+            "message": "Invalid page or limit parameter"
+          }
+        ]
+      },
+
+      "deleteContact": {
+        "method": "DELETE",
+        "path": "/contacts/:contactId",
+        "description": "Delete a specific contact",
+        "authentication": true,
+        "pathParameters": {
+          "contactId": "MongoDB ObjectId of the contact (24 char hex string)"
+        },
+        "successResponse": {
+          "status": 200,
+          "body": {
+            "success": true,
+            "data": {
+              "ok": true
+            }
+          }
+        },
+        "errorResponses": [
+          {
+            "status": 401,
+            "code": "UNAUTHORIZED",
+            "message": "Missing or invalid token"
+          },
+          {
+            "status": 400,
+            "code": "INVALID_ID",
+            "message": "Invalid contact id",
+            "cause": "contactId must be a valid 24-character MongoDB ObjectId"
+          },
+          {
+            "status": 404,
+            "code": "CONTACT_NOT_FOUND",
+            "message": "Contact not found",
+            "cause": "Contact does not exist or belongs to another user"
+          }
+        ]
+      }
+    }
+  },
+
+  "sessionStatuses": {
+    "disconnected": "Session is not connected to WhatsApp",
+    "connecting": "Session is attempting to connect",
+    "qr_pending": "Waiting for QR code to be scanned",
+    "connected": "Session is successfully connected",
+    "error": "Session encountered an error"
+  },
+
+  "rateLimit": {
+    "description": "Rate limiting is applied to protect the API",
+    "sendMessage": "10 messages per minute per session",
+    "sendBulk": "3 bulk operations per minute per session",
+    "errorCode": "RATE_LIMIT_EXCEEDED",
+    "errorStatus": 429,
+    "retryAfter": "Retry-After header indicates seconds to wait"
+  },
+
+  "authentication": {
+    "method": "Bearer Token",
+    "headerFormat": "Authorization: Bearer {JWT_TOKEN}",
+    "tokenLifetime": "24 hours",
+    "refreshStrategy": "Re-login to get a new token",
+    "missingTokenError": {
+      "status": 401,
+      "code": "UNAUTHORIZED",
+      "message": "Missing or invalid token"
+    }
+  },
+
+  "errorHandling": {
+    "note": "All error responses follow this format",
+    "errorResponseFormat": {
+      "success": false,
+      "error": {
+        "code": "ERROR_CODE",
+        "message": "Human-readable error message"
+      }
+    },
+    "commonErrors": {
+      "INTERNAL_ERROR": "Unexpected server error (500)",
+      "UNAUTHORIZED": "Missing or invalid JWT token (401)",
+      "FORBIDDEN": "User lacks permission (403)",
+      "NOT_FOUND": "Resource does not exist (404)",
+      "VALIDATION_ERROR": "Request validation failed (400)",
+      "CONFLICT": "Resource conflict like duplicate email (409)",
+      "RATE_LIMIT_EXCEEDED": "Too many requests (429)"
+    }
+  },
+
+  "examples": {
+    "note": "Complete request/response examples for common workflows"
+  }
+}
