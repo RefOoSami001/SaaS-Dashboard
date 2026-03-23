@@ -211,19 +211,6 @@ export default function ConfigureAgent() {
 
                 <div>
                   <label className="block text-sm font-medium mb-2 flex items-center gap-1.5">
-                    <ShoppingBag className="w-3.5 h-3.5 text-muted-foreground" />
-                    {t(lang, 'configure.services')}
-                  </label>
-                  <textarea
-                    className="flex min-h-[90px] w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none resize-y"
-                    placeholder={t(lang, 'configure.servicesPlaceholder')}
-                    value={formData.servicesAndProducts}
-                    onChange={e => update({ servicesAndProducts: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-2 flex items-center gap-1.5">
                     <MessageCircle className="w-3.5 h-3.5 text-muted-foreground" />
                     {t(lang, 'configure.tone')} *
                   </label>
