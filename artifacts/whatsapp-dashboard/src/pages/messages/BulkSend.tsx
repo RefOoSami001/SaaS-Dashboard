@@ -3,11 +3,14 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { useAppStore } from '@/store/use-app-store';
+import { t } from '@/lib/i18n';
 import { useSessions } from '@/hooks/use-sessions';
 import { useSendBulkMessages } from '@/hooks/use-messages';
-import { Rocket } from 'lucide-react';
+import { Rocket, Users, MessageSquare, Image, Smartphone, Timer } from 'lucide-react';
 
 export default function BulkSend() {
+  const lang = useAppStore((s) => s.lang);
   const { data: sessions = [] } = useSessions();
   const sendBulk = useSendBulkMessages();
 
@@ -19,28 +22,22 @@ export default function BulkSend() {
   const [maxDelay, setMaxDelay] = useState('3000');
 
   const connectedSessions = sessions.filter((s: any) => s.status === 'connected');
-  
-  // Parse recipients
   const recipients = recipientsText.split('\n').map(r => r.trim()).filter(r => r.length > 5);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!sessionId || recipients.length === 0) return;
-    
-    sendBulk.mutate({ 
-      sessionId, 
-      data: { 
-        recipients, 
+    sendBulk.mutate({
+      sessionId,
+      data: {
+        recipients,
         text: text || undefined,
         mediaUrl: mediaUrl || undefined,
         minDelayMs: parseInt(minDelay),
         maxDelayMs: parseInt(maxDelay)
-      } 
-    }, {
-      onSuccess: () => {
-        setText('');
-        setRecipientsText('');
       }
+    }, {
+      onSuccess: () => { setText(''); setRecipientsText(''); }
     });
   };
 
@@ -48,44 +45,53 @@ export default function BulkSend() {
     <AppLayout>
       <div className="max-w-4xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-display font-bold mb-2">Bulk Messaging</h1>
-          <p className="text-muted-foreground">Send campaigns to multiple contacts with intelligent delays.</p>
+          <h1 className="text-3xl font-display font-bold mb-1">{t(lang, 'bulk.title')}</h1>
+          <p className="text-muted-foreground text-sm">{t(lang, 'bulk.subtitle')}</p>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            
-            <div className="lg:col-span-2 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <div className="lg:col-span-2 space-y-5">
               <Card>
-                <CardContent className="p-6 space-y-6">
+                <CardContent className="p-6 space-y-5">
                   <div>
-                    <label className="block text-sm font-medium mb-2 ml-1">Recipients (One per line)</label>
-                    <textarea 
-                      className="flex min-h-[200px] w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none font-mono"
-                      placeholder="+1234567890&#10;+0987654321"
+                    <label className="block text-sm font-medium mb-2 flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-muted-foreground" />
+                      {t(lang, 'bulk.recipients')}
+                    </label>
+                    <textarea
+                      className="flex min-h-[180px] w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none font-mono"
+                      placeholder={t(lang, 'bulk.recipientsPlaceholder')}
                       value={recipientsText}
                       onChange={(e) => setRecipientsText(e.target.value)}
                       required
                     />
-                    <p className="text-sm text-primary font-medium mt-2 ml-1">
-                      {recipients.length} valid numbers detected
+                    <p className="text-sm text-primary font-semibold mt-1.5">
+                      {recipients.length} {t(lang, 'bulk.validNumbers')}
                     </p>
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium mb-2 ml-1">Message Content</label>
-                    <textarea 
-                      className="flex min-h-[150px] w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none"
-                      placeholder="Your campaign message..."
+                    <label className="block text-sm font-medium mb-2 flex items-center gap-1.5">
+                      <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
+                      {t(lang, 'bulk.messageContent')}
+                    </label>
+                    <textarea
+                      className="flex min-h-[130px] w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none"
+                      placeholder={t(lang, 'bulk.messagePlaceholder')}
                       value={text}
                       onChange={(e) => setText(e.target.value)}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium mb-2 ml-1">Media URL (Optional)</label>
-                    <Input 
-                      placeholder="https://example.com/image.jpg" 
+                    <label className="block text-sm font-medium mb-2 flex items-center gap-1.5">
+                      <Image className="w-3.5 h-3.5 text-muted-foreground" />
+                      {t(lang, 'bulk.mediaUrl')}
+                    </label>
+                    <Input
+                      placeholder={t(lang, 'bulk.mediaUrlPlaceholder')}
                       value={mediaUrl}
                       onChange={(e) => setMediaUrl(e.target.value)}
                     />
@@ -94,42 +100,47 @@ export default function BulkSend() {
               </Card>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-5">
               <Card>
-                <CardContent className="p-6 space-y-6">
+                <CardContent className="p-6 space-y-5">
                   <div>
-                    <label className="block text-sm font-medium mb-2 ml-1">Sender Device</label>
-                    <select 
-                      className="flex h-12 w-full rounded-xl border border-border bg-background/50 px-4 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+                    <label className="block text-sm font-medium mb-2 flex items-center gap-1.5">
+                      <Smartphone className="w-3.5 h-3.5 text-muted-foreground" />
+                      {t(lang, 'bulk.senderDevice')}
+                    </label>
+                    <select
                       value={sessionId}
                       onChange={(e) => setSessionId(e.target.value)}
                       required
                     >
-                      <option value="" disabled>Choose device...</option>
+                      <option value="" disabled>{t(lang, 'bulk.chooseDevice')}</option>
                       {connectedSessions.map((s: any) => (
                         <option key={s.sessionId} value={s.sessionId}>
-                          {s.label || s.phoneNumber || s.sessionId.slice(0,8)}
+                          {s.label || s.phoneNumber || s.sessionId.slice(0, 8)}
                         </option>
                       ))}
                     </select>
                   </div>
 
-                  <div className="pt-4 border-t border-border">
-                    <h4 className="font-semibold mb-4">Anti-Ban Delays</h4>
+                  <div className="pt-3 border-t border-border">
+                    <h4 className="text-sm font-bold mb-4 flex items-center gap-1.5">
+                      <Timer className="w-4 h-4 text-muted-foreground" />
+                      {t(lang, 'bulk.antiBan')}
+                    </h4>
                     <div className="space-y-4">
                       <div>
-                        <label className="block text-xs text-muted-foreground mb-1">Min Delay (ms)</label>
-                        <Input 
-                          type="number" 
+                        <label className="block text-xs text-muted-foreground mb-1.5">{t(lang, 'bulk.minDelay')}</label>
+                        <Input
+                          type="number"
                           value={minDelay}
                           onChange={(e) => setMinDelay(e.target.value)}
                           min="0"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-muted-foreground mb-1">Max Delay (ms)</label>
-                        <Input 
-                          type="number" 
+                        <label className="block text-xs text-muted-foreground mb-1.5">{t(lang, 'bulk.maxDelay')}</label>
+                        <Input
+                          type="number"
                           value={maxDelay}
                           onChange={(e) => setMaxDelay(e.target.value)}
                           min="0"
@@ -138,14 +149,14 @@ export default function BulkSend() {
                     </div>
                   </div>
 
-                  <Button 
-                    type="submit" 
-                    className="w-full h-14 mt-4" 
+                  <Button
+                    type="submit"
+                    className="w-full"
                     disabled={connectedSessions.length === 0 || recipients.length === 0 || (!text && !mediaUrl)}
                     isLoading={sendBulk.isPending}
                   >
-                    <Rocket className="w-5 h-5 mr-2" />
-                    Launch Campaign
+                    <Rocket className="w-4 h-4 me-2" />
+                    {t(lang, 'bulk.launch')}
                   </Button>
                 </CardContent>
               </Card>

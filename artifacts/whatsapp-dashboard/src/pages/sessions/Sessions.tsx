@@ -12,9 +12,11 @@ import { format } from 'date-fns';
 
 function normalizeQrCode(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
-  if (raw.startsWith('data:')) return raw;
-  if (raw.startsWith('http')) return raw;
-  return `data:image/png;base64,${raw}`;
+  // If it's already a full image URL or data URI, use directly
+  if (raw.startsWith('data:image')) return raw;
+  if (raw.startsWith('http') && (raw.includes('.png') || raw.includes('.jpg') || raw.includes('qr'))) return raw;
+  // Otherwise treat it as QR code data — generate the image via qrserver.com
+  return `https://api.qrserver.com/v1/create-qr-code/?size=280x280&qzone=2&data=${encodeURIComponent(raw)}`;
 }
 
 function QRModal({ sessionId, initialQrCode, onClose }: { sessionId: string; initialQrCode?: string; onClose: () => void }) {
