@@ -38,66 +38,45 @@
 }
 
 :root {
-  /* LIGHT THEME (Soft Gray & Emerald) */
   --background: 210 20% 98%;
   --foreground: 222 47% 11%;
-  
   --card: 0 0% 100%;
   --card-foreground: 222 47% 11%;
-  
   --popover: 0 0% 100%;
   --popover-foreground: 222 47% 11%;
-  
-  /* Emerald Green */
   --primary: 142 71% 40%;
   --primary-foreground: 0 0% 100%;
-  
   --secondary: 210 40% 96.1%;
   --secondary-foreground: 222.2 47.4% 11.2%;
-  
   --muted: 210 40% 96.1%;
   --muted-foreground: 215.4 16.3% 46.9%;
-  
   --accent: 142 71% 40%;
   --accent-foreground: 0 0% 100%;
-  
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 210 40% 98%;
-
   --border: 214.3 31.8% 91.4%;
   --input: 214.3 31.8% 91.4%;
   --ring: 142 71% 40%;
-  
   --radius: 0.75rem;
 }
 
 .dark {
-  /* DARK THEME (Deep Navy & Emerald) */
   --background: 222 47% 8%;
   --foreground: 210 40% 98%;
-  
   --card: 222 47% 11%;
   --card-foreground: 210 40% 98%;
-  
   --popover: 222 47% 11%;
   --popover-foreground: 210 40% 98%;
-  
-  /* Emerald Green */
   --primary: 142 71% 45%;
   --primary-foreground: 222 47% 11%;
-  
   --secondary: 217.2 32.6% 17.5%;
   --secondary-foreground: 210 40% 98%;
-  
   --muted: 217.2 32.6% 17.5%;
   --muted-foreground: 215 20.2% 65.1%;
-  
   --accent: 142 71% 45%;
   --accent-foreground: 222 47% 11%;
-  
   --destructive: 0 62.8% 30.6%;
   --destructive-foreground: 210 40% 98%;
-  
   --border: 217.2 32.6% 17.5%;
   --input: 217.2 32.6% 17.5%;
   --ring: 142 71% 45%;
@@ -114,21 +93,80 @@
     font-family: var(--font-display);
     @apply tracking-tight;
   }
-  
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    @apply bg-muted rounded-full;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground;
-  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { @apply bg-muted rounded-full; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-muted-foreground; }
+}
+
+/* ── Styled select (applies globally) ── */
+.styled-select,
+select.styled-select {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  height: 3rem;
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid hsl(var(--border));
+  background-color: hsl(var(--background) / 0.5);
+  padding: 0 2.5rem 0 1rem;
+  font-size: 0.875rem;
+  color: hsl(var(--foreground));
+  cursor: pointer;
+  outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.styled-select:focus {
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.2);
+}
+.styled-select option {
+  background-color: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+}
+
+/* RTL arrow flip */
+[dir="rtl"] .styled-select {
+  padding: 0 1rem 0 2.5rem;
+  background-position: left 0.75rem center;
+}
+
+/* Legacy inline select elements (pages that don't use .styled-select class) */
+select:not(.styled-select) {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  height: 3rem;
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid hsl(var(--border));
+  background-color: hsl(var(--background) / 0.5);
+  padding: 0 2.5rem 0 1rem;
+  font-size: 0.875rem;
+  color: hsl(var(--foreground));
+  cursor: pointer;
+  outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+select:not(.styled-select):focus {
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.2);
+}
+select:not(.styled-select) option {
+  background-color: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+}
+[dir="rtl"] select:not(.styled-select) {
+  padding: 0 1rem 0 2.5rem;
+  background-position: left 0.75rem center;
 }
 
 @keyframes fadeIn {
@@ -145,7 +183,6 @@
   from { height: 0; }
   to { height: var(--radix-accordion-content-height); }
 }
-
 @keyframes accordion-up {
   from { height: var(--radix-accordion-content-height); }
   to { height: 0; }

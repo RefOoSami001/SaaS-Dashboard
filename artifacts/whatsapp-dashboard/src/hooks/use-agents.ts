@@ -10,6 +10,7 @@ export function useAiAgents() {
       return Array.isArray(res.data) ? res.data : res.data.agents || [];
     },
     retry: false,
+    refetchInterval: 10000,
   });
 }
 
@@ -26,7 +27,7 @@ export function useAiAgent(sessionId: string) {
       }
     },
     enabled: !!sessionId,
-    retry: false, // Don't retry 404s
+    retry: false,
   });
 }
 

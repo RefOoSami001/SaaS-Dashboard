@@ -4,13 +4,75 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { useAppStore } from '@/store/use-app-store';
+import { t } from '@/lib/i18n';
 import { useAiAgent, useCreateOrUpdateAgent, usePatchAgent, useDeleteAgent } from '@/hooks/use-agents';
-import { ArrowLeft, Save, Trash2, CheckCircle2 } from 'lucide-react';
+import { 
+  ArrowLeft, Save, Trash2, CheckCircle2, Building2, Globe2, 
+  FileText, ShoppingBag, MessageCircle, Key, Brain, 
+  Keyboard, Clock, Hash, Zap, ZapOff, Bot
+} from 'lucide-react';
+
+function ToggleSwitch({ checked, onChange, size = 'md' }: { checked: boolean; onChange: (v: boolean) => void; size?: 'sm' | 'md' }) {
+  const sm = size === 'sm';
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+        sm ? 'w-9 h-5' : 'w-12 h-6'
+      } ${checked ? 'bg-primary' : 'bg-muted'}`}
+    >
+      <span
+        className={`pointer-events-none inline-block rounded-full bg-white shadow-lg ring-0 transition-transform duration-200 ${
+          sm ? 'w-4 h-4' : 'w-5 h-5'
+        } ${checked ? (sm ? 'translate-x-4' : 'translate-x-6') : 'translate-x-0'}`}
+      />
+    </button>
+  );
+}
+
+function SliderField({ label, value, min, max, onChange, description, icon: Icon }: {
+  label: string; value: number; min: number; max: number;
+  onChange: (v: number) => void; description?: string; icon?: any;
+}) {
+  const pct = ((value - min) / (max - min)) * 100;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <label className="text-sm font-medium flex items-center gap-2">
+          {Icon && <Icon className="w-4 h-4 text-muted-foreground" />}
+          {label}
+        </label>
+        <span className="text-sm font-bold tabular-nums bg-primary/10 text-primary px-3 py-0.5 rounded-full min-w-[3rem] text-center">
+          {value}
+        </span>
+      </div>
+      <div className="relative h-6 flex items-center">
+        <div className="absolute w-full h-2 bg-muted rounded-full overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-primary to-emerald-400 rounded-full transition-all duration-150" style={{ width: `${pct}%` }} />
+        </div>
+        <input
+          type="range"
+          min={min}
+          max={max}
+          value={value}
+          onChange={e => onChange(parseInt(e.target.value))}
+          className="relative w-full h-2 appearance-none bg-transparent cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:shadow-primary/30 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-primary [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:cursor-pointer"
+        />
+      </div>
+      {description && <p className="text-xs text-muted-foreground">{description}</p>}
+    </div>
+  );
+}
 
 export default function ConfigureAgent() {
+  const lang = useAppStore((s) => s.lang);
   const [, params] = useRoute('/ai-agents/:sessionId');
   const sessionId = params?.sessionId || '';
-  
+
   const { data: agent, isLoading } = useAiAgent(sessionId);
   const createOrUpdate = useCreateOrUpdateAgent();
   const patch = usePatchAgent();
@@ -40,7 +102,7 @@ export default function ConfigureAgent() {
         servicesAndProducts: agent.servicesAndProducts || '',
         languagePreference: agent.languagePreference || 'Auto',
         toneOfVoice: agent.toneOfVoice || '',
-        geminiApiKey: '', // Don't populate key
+        geminiApiKey: '',
         enabled: !!agent.enabled,
         memoryRetentionMessageCount: agent.memoryRetentionMessageCount || 10,
         typingIndicator: {
@@ -52,11 +114,14 @@ export default function ConfigureAgent() {
     }
   }, [agent]);
 
+  const update = (partial: Partial<typeof formData>) => setFormData(prev => ({ ...prev, ...partial }));
+  const updateTyping = (partial: Partial<typeof formData.typingIndicator>) =>
+    setFormData(prev => ({ ...prev, typingIndicator: { ...prev.typingIndicator, ...partial } }));
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = { ...formData };
-    if (!payload.geminiApiKey) delete payload.geminiApiKey; // Don't send empty key on update
-    
+    const payload: any = { ...formData };
+    if (!payload.geminiApiKey) delete payload.geminiApiKey;
     if (agent) {
       patch.mutate({ sessionId, data: payload });
     } else {
@@ -68,198 +133,210 @@ export default function ConfigureAgent() {
 
   return (
     <AppLayout>
-      <div className="max-w-4xl mx-auto">
-        <Link href="/ai-agents" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
-          <ArrowLeft className="w-4 h-4 mr-1" /> Back to Agents
+      <div className="max-w-3xl mx-auto">
+        <Link href="/ai-agents" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
+          <ArrowLeft className="w-4 h-4" /> {t(lang, 'configure.backToAgents')}
         </Link>
-        
+
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
           <div>
-            <h1 className="text-3xl font-display font-bold mb-2">Agent Configuration</h1>
-            <p className="text-muted-foreground font-mono text-sm">Device: {sessionId}</p>
+            <h1 className="text-3xl font-display font-bold mb-1">{t(lang, 'configure.title')}</h1>
+            <p className="text-muted-foreground text-sm font-mono">{t(lang, 'configure.device')}: {sessionId.slice(0, 20)}…</p>
           </div>
-          <div className="flex items-center gap-3">
-            <label className="flex items-center cursor-pointer">
-              <div className="relative">
-                <input 
-                  type="checkbox" 
-                  className="sr-only" 
-                  checked={formData.enabled}
-                  onChange={(e) => setFormData({...formData, enabled: e.target.checked})}
-                />
-                <div className={`block w-14 h-8 rounded-full transition-colors ${formData.enabled ? 'bg-primary' : 'bg-muted'}`}></div>
-                <div className={`dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition-transform ${formData.enabled ? 'transform translate-x-6' : ''}`}></div>
-              </div>
-              <div className="ml-3 text-sm font-bold">
-                {formData.enabled ? 'ACTIVE' : 'INACTIVE'}
-              </div>
-            </label>
+          <div className="flex items-center gap-3 bg-muted/40 rounded-2xl px-4 py-3 border border-border">
+            {formData.enabled ? <Zap className="w-5 h-5 text-primary" /> : <ZapOff className="w-5 h-5 text-muted-foreground" />}
+            <span className={`text-sm font-bold ${formData.enabled ? 'text-primary' : 'text-muted-foreground'}`}>
+              {formData.enabled ? t(lang, 'common.active') : t(lang, 'common.inactive')}
+            </span>
+            <ToggleSwitch
+              checked={formData.enabled}
+              onChange={(v) => update({ enabled: v })}
+            />
           </div>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="space-y-8">
+          <div className="space-y-6">
+
+            {/* Business Identity */}
             <Card>
-              <CardContent className="p-6 md:p-8 space-y-6">
-                <h3 className="text-xl font-bold mb-4 border-b border-border pb-2">Business Identity</h3>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <CardContent className="p-6 space-y-5">
+                <div className="flex items-center gap-2 pb-3 border-b border-border">
+                  <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center">
+                    <Building2 className="w-4 h-4" />
+                  </div>
+                  <h3 className="font-bold">{t(lang, 'configure.businessIdentity')}</h3>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-sm font-medium mb-2">Business Name *</label>
-                    <Input 
-                      required
-                      value={formData.businessName}
-                      onChange={e => setFormData({...formData, businessName: e.target.value})}
-                    />
+                    <label className="block text-sm font-medium mb-2 flex items-center gap-1.5">
+                      <Building2 className="w-3.5 h-3.5 text-muted-foreground" />
+                      {t(lang, 'configure.businessName')} *
+                    </label>
+                    <Input required value={formData.businessName} onChange={e => update({ businessName: e.target.value })} />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-2">Language Preference</label>
-                    <select 
-                      className="flex h-12 w-full rounded-xl border border-border bg-background/50 px-4 py-2 text-sm focus:ring-2 focus:ring-primary outline-none"
+                    <label className="block text-sm font-medium mb-2 flex items-center gap-1.5">
+                      <Globe2 className="w-3.5 h-3.5 text-muted-foreground" />
+                      {t(lang, 'configure.language')}
+                    </label>
+                    <select
+                      className="styled-select"
                       value={formData.languagePreference}
-                      onChange={e => setFormData({...formData, languagePreference: e.target.value})}
+                      onChange={e => update({ languagePreference: e.target.value })}
                     >
                       <option>Auto</option>
                       <option>English</option>
-                      <option>Spanish</option>
                       <option>Arabic</option>
+                      <option>Spanish</option>
                       <option>French</option>
                     </select>
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">Business Description *</label>
-                  <textarea 
+                  <label className="block text-sm font-medium mb-2 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-muted-foreground" />
+                    {t(lang, 'configure.businessDesc')} *
+                  </label>
+                  <textarea
                     required
-                    className="flex min-h-[100px] w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none"
-                    placeholder="Describe what your business does..."
+                    className="flex min-h-[90px] w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none resize-y"
+                    placeholder={t(lang, 'configure.businessDescPlaceholder')}
                     value={formData.businessDescription}
-                    onChange={e => setFormData({...formData, businessDescription: e.target.value})}
+                    onChange={e => update({ businessDescription: e.target.value })}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2">Services & Products</label>
-                  <textarea 
-                    className="flex min-h-[100px] w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none"
-                    placeholder="List specific offerings, prices, links..."
+                  <label className="block text-sm font-medium mb-2 flex items-center gap-1.5">
+                    <ShoppingBag className="w-3.5 h-3.5 text-muted-foreground" />
+                    {t(lang, 'configure.services')}
+                  </label>
+                  <textarea
+                    className="flex min-h-[90px] w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-sm focus:ring-2 focus:ring-primary outline-none resize-y"
+                    placeholder={t(lang, 'configure.servicesPlaceholder')}
                     value={formData.servicesAndProducts}
-                    onChange={e => setFormData({...formData, servicesAndProducts: e.target.value})}
+                    onChange={e => update({ servicesAndProducts: e.target.value })}
                   />
                 </div>
-                
+
                 <div>
-                  <label className="block text-sm font-medium mb-2">Tone of Voice *</label>
-                  <Input 
+                  <label className="block text-sm font-medium mb-2 flex items-center gap-1.5">
+                    <MessageCircle className="w-3.5 h-3.5 text-muted-foreground" />
+                    {t(lang, 'configure.tone')} *
+                  </label>
+                  <Input
                     required
-                    placeholder="e.g. Professional, friendly, uses emojis"
+                    placeholder={t(lang, 'configure.tonePlaceholder')}
                     value={formData.toneOfVoice}
-                    onChange={e => setFormData({...formData, toneOfVoice: e.target.value})}
+                    onChange={e => update({ toneOfVoice: e.target.value })}
                   />
                 </div>
               </CardContent>
             </Card>
 
+            {/* AI Engine */}
             <Card>
-              <CardContent className="p-6 md:p-8 space-y-6">
-                <h3 className="text-xl font-bold mb-4 border-b border-border pb-2">AI Engine Settings</h3>
-                
+              <CardContent className="p-6 space-y-5">
+                <div className="flex items-center gap-2 pb-3 border-b border-border">
+                  <div className="w-8 h-8 rounded-lg bg-violet-500/10 text-violet-500 flex items-center justify-center">
+                    <Brain className="w-4 h-4" />
+                  </div>
+                  <h3 className="font-bold">{t(lang, 'configure.aiEngine')}</h3>
+                </div>
+
                 <div>
                   <label className="block text-sm font-medium mb-2 flex items-center justify-between">
-                    <span>Google Gemini API Key {!agent && '*'}</span>
-                    {agent?.hasGeminiKey && <span className="text-emerald-500 flex items-center text-xs"><CheckCircle2 className="w-3 h-3 mr-1"/> Key Saved</span>}
+                    <span className="flex items-center gap-1.5">
+                      <Key className="w-3.5 h-3.5 text-muted-foreground" />
+                      {t(lang, 'configure.geminiKey')} {!agent && '*'}
+                    </span>
+                    {agent?.hasGeminiKey && (
+                      <span className="text-emerald-500 flex items-center gap-1 text-xs font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> {t(lang, 'configure.keySaved')}
+                      </span>
+                    )}
                   </label>
-                  <Input 
+                  <Input
                     type="password"
                     required={!agent}
-                    placeholder={agent?.hasGeminiKey ? "•••••••••••••••• (Leave blank to keep existing)" : "AIzaSy..."}
+                    placeholder={agent?.hasGeminiKey ? '•••••••••••••••• (Leave blank to keep)' : t(lang, 'configure.keyPlaceholder')}
                     value={formData.geminiApiKey}
-                    onChange={e => setFormData({...formData, geminiApiKey: e.target.value})}
+                    onChange={e => update({ geminiApiKey: e.target.value })}
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium mb-2">Memory Retention (Messages)</label>
-                  <div className="flex items-center gap-4">
-                    <input 
-                      type="range" 
-                      min="1" max="100" 
-                      className="flex-1 accent-primary"
-                      value={formData.memoryRetentionMessageCount}
-                      onChange={e => setFormData({...formData, memoryRetentionMessageCount: parseInt(e.target.value)})}
-                    />
-                    <span className="w-12 text-center font-mono bg-muted py-1 rounded-md">{formData.memoryRetentionMessageCount}</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">How many previous messages the AI remembers for context.</p>
-                </div>
+                <SliderField
+                  label={t(lang, 'configure.memory')}
+                  value={formData.memoryRetentionMessageCount}
+                  min={1}
+                  max={100}
+                  onChange={v => update({ memoryRetentionMessageCount: v })}
+                  description={t(lang, 'configure.memoryDesc')}
+                  icon={Brain}
+                />
               </CardContent>
             </Card>
 
+            {/* Humanized Typing */}
             <Card>
-              <CardContent className="p-6 md:p-8 space-y-6">
-                <div className="flex justify-between items-center mb-4 border-b border-border pb-2">
-                  <h3 className="text-xl font-bold">Humanized Typing</h3>
-                  <label className="flex items-center cursor-pointer">
-                    <div className="relative">
-                      <input 
-                        type="checkbox" 
-                        className="sr-only" 
-                        checked={formData.typingIndicator.enabled}
-                        onChange={(e) => setFormData({...formData, typingIndicator: {...formData.typingIndicator, enabled: e.target.checked}})}
-                      />
-                      <div className={`block w-10 h-6 rounded-full transition-colors ${formData.typingIndicator.enabled ? 'bg-primary' : 'bg-muted'}`}></div>
-                      <div className={`dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform ${formData.typingIndicator.enabled ? 'transform translate-x-4' : ''}`}></div>
+              <CardContent className="p-6 space-y-5">
+                <div className="flex items-center justify-between pb-3 border-b border-border">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+                      <Keyboard className="w-4 h-4" />
                     </div>
-                  </label>
+                    <h3 className="font-bold">{t(lang, 'configure.typingTitle')}</h3>
+                  </div>
+                  <ToggleSwitch
+                    checked={formData.typingIndicator.enabled}
+                    onChange={(v) => updateTyping({ enabled: v })}
+                    size="sm"
+                  />
                 </div>
-                
-                <div className={`grid grid-cols-1 md:grid-cols-2 gap-6 transition-opacity ${!formData.typingIndicator.enabled ? 'opacity-50 pointer-events-none' : ''}`}>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Typing Duration (ms)</label>
-                    <Input 
-                      type="number"
-                      min="100" max="3000"
-                      value={formData.typingIndicator.typingDurationMs}
-                      onChange={e => setFormData({...formData, typingIndicator: {...formData.typingIndicator, typingDurationMs: parseInt(e.target.value)}})}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Min Word Count to Trigger</label>
-                    <Input 
-                      type="number"
-                      min="1" max="100"
-                      value={formData.typingIndicator.minWordCount}
-                      onChange={e => setFormData({...formData, typingIndicator: {...formData.typingIndicator, minWordCount: parseInt(e.target.value)}})}
-                    />
-                  </div>
+
+                <div className={`space-y-5 transition-opacity duration-200 ${!formData.typingIndicator.enabled ? 'opacity-40 pointer-events-none' : ''}`}>
+                  <SliderField
+                    label={t(lang, 'configure.typingDuration')}
+                    value={formData.typingIndicator.typingDurationMs}
+                    min={100}
+                    max={5000}
+                    onChange={v => updateTyping({ typingDurationMs: v })}
+                    icon={Clock}
+                  />
+                  <SliderField
+                    label={t(lang, 'configure.minWords')}
+                    value={formData.typingIndicator.minWordCount}
+                    min={1}
+                    max={50}
+                    onChange={v => updateTyping({ minWordCount: v })}
+                    icon={Hash}
+                  />
                 </div>
               </CardContent>
             </Card>
 
-            <div className="flex justify-between pt-4 pb-10">
+            <div className="flex justify-between pt-2 pb-10">
               {agent ? (
-                <Button 
-                  type="button" 
-                  variant="destructive" 
+                <Button
+                  type="button"
+                  variant="destructive"
                   onClick={() => {
-                    if(confirm('Delete this AI configuration? This cannot be undone.')) {
+                    if (confirm(t(lang, 'configure.deleteConfirm'))) {
                       remove.mutate(sessionId, { onSuccess: () => history.back() });
                     }
                   }}
                   isLoading={remove.isPending}
                 >
-                  <Trash2 className="w-4 h-4 mr-2" /> Delete Agent
+                  <Trash2 className="w-4 h-4 me-2" /> {t(lang, 'configure.deleteAgent')}
                 </Button>
               ) : <div />}
-              
-              <Button 
-                type="submit" 
-                size="lg"
-                isLoading={createOrUpdate.isPending || patch.isPending}
-              >
-                <Save className="w-5 h-5 mr-2" />
-                {agent ? 'Update Agent' : 'Create Agent'}
+
+              <Button type="submit" size="lg" isLoading={createOrUpdate.isPending || patch.isPending}>
+                <Save className="w-5 h-5 me-2" />
+                {agent ? t(lang, 'configure.updateAgent') : t(lang, 'configure.createAgent')}
               </Button>
             </div>
           </div>

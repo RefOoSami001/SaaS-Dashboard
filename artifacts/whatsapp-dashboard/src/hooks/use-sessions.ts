@@ -7,10 +7,10 @@ export function useSessions() {
     queryKey: ['sessions'],
     queryFn: async () => {
       const res: any = await api.get('/sessions');
-      // Normalize response if it's an array or object
       return Array.isArray(res.data) ? res.data : res.data.sessions || [];
     },
     retry: false,
+    refetchInterval: 8000,
   });
 }
 
@@ -22,10 +22,10 @@ export function useSession(sessionId: string) {
       return res.data;
     },
     enabled: !!sessionId,
-    // Poll every 3 seconds if connecting or qr_pending
     refetchInterval: (query) => {
       const status = (query.state.data as any)?.status;
-      return (status === 'qr_pending' || status === 'connecting') ? 3000 : false;
+      if (status === 'qr_pending' || status === 'connecting') return 3000;
+      return 5000;
     },
   });
 }

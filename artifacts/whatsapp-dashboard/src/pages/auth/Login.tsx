@@ -37,7 +37,7 @@ export default function Login() {
           
           <div className="bg-card/60 backdrop-blur-xl border border-white/10 p-8 rounded-3xl shadow-2xl shadow-black/20 animate-slide-up">
             <h1 className="text-3xl font-display font-bold text-center mb-2">Welcome Back</h1>
-            <p className="text-muted-foreground text-center mb-8">Sign in to your QWati workspace</p>
+            <p className="text-muted-foreground text-center mb-8">Sign in to your <span className="text-primary font-semibold">Alexandria</span> workspace</p>
             
             <form onSubmit={handleSubmit} className="space-y-5">
               <div>
