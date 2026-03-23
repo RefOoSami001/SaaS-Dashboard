@@ -63,7 +63,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </div>
       <div>
         <span className="text-xl font-display font-bold text-foreground tracking-tight block leading-none">
-          {lang === 'ar' ? 'الإسكندرية' : 'Alexandria'}
+          {lang === 'ar' ? 'Replyo' : 'Replyo'}
         </span>
         <span className="text-[10px] text-primary font-semibold tracking-widest uppercase opacity-70">WhatsApp AI</span>
       </div>
@@ -156,7 +156,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
             <MessageSquare className="text-white w-4 h-4" />
           </div>
           <span className="text-lg font-display font-bold text-foreground">
-            {lang === 'ar' ? 'الإسكندرية' : 'Alexandria'}
+            {lang === 'ar' ? 'Replyo' : 'Replyo'}
           </span>
         </div>
         <div className="flex items-center gap-1">
