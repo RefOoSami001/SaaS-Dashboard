@@ -137,7 +137,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className={cn("min-h-screen bg-background flex overflow-hidden font-sans", lang === 'ar' && 'font-[system-ui]')}>
+    <div className={cn("min-h-screen bg-background flex overflow-hidden")}>
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-72 glass-panel border-r border-y-0 border-l-0 relative z-20 shrink-0">
         <div className="p-6 h-full flex flex-col">

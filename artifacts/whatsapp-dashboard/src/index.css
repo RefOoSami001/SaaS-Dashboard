@@ -1,11 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: 'Plus Jakarta Sans', sans-serif;
-  --font-display: 'Space Grotesk', sans-serif;
+  --font-sans: 'Alexandria', sans-serif;
+  --font-display: 'Alexandria', sans-serif;
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -26,15 +26,17 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
-  
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
-  
+
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
-  --animate-fade-in: fadeIn 0.3s ease-in-out;
-  --animate-slide-up: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fade-in: fadeIn 0.35s ease-in-out;
+  --animate-slide-up: slideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-slide-in: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-scale-in: scaleIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
@@ -44,41 +46,41 @@
   --card-foreground: 222 47% 11%;
   --popover: 0 0% 100%;
   --popover-foreground: 222 47% 11%;
-  --primary: 142 71% 40%;
+  --primary: 142 71% 38%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 210 40% 96.1%;
-  --secondary-foreground: 222.2 47.4% 11.2%;
-  --muted: 210 40% 96.1%;
-  --muted-foreground: 215.4 16.3% 46.9%;
-  --accent: 142 71% 40%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 210 40% 94%;
+  --muted-foreground: 215 16% 47%;
+  --accent: 142 71% 38%;
   --accent-foreground: 0 0% 100%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 214.3 31.8% 91.4%;
-  --input: 214.3 31.8% 91.4%;
-  --ring: 142 71% 40%;
-  --radius: 0.75rem;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 214 32% 88%;
+  --input: 214 32% 88%;
+  --ring: 142 71% 38%;
+  --radius: 0.875rem;
 }
 
 .dark {
-  --background: 222 47% 8%;
-  --foreground: 210 40% 98%;
-  --card: 222 47% 11%;
-  --card-foreground: 210 40% 98%;
-  --popover: 222 47% 11%;
-  --popover-foreground: 210 40% 98%;
+  --background: 224 42% 7%;
+  --foreground: 210 40% 97%;
+  --card: 224 42% 10%;
+  --card-foreground: 210 40% 97%;
+  --popover: 224 42% 10%;
+  --popover-foreground: 210 40% 97%;
   --primary: 142 71% 45%;
-  --primary-foreground: 222 47% 11%;
-  --secondary: 217.2 32.6% 17.5%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 217.2 32.6% 17.5%;
-  --muted-foreground: 215 20.2% 65.1%;
+  --primary-foreground: 224 42% 7%;
+  --secondary: 220 35% 15%;
+  --secondary-foreground: 210 40% 97%;
+  --muted: 220 35% 14%;
+  --muted-foreground: 215 20% 60%;
   --accent: 142 71% 45%;
-  --accent-foreground: 222 47% 11%;
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 210 40% 98%;
-  --border: 217.2 32.6% 17.5%;
-  --input: 217.2 32.6% 17.5%;
+  --accent-foreground: 224 42% 7%;
+  --destructive: 0 70% 45%;
+  --destructive-foreground: 210 40% 97%;
+  --border: 220 35% 17%;
+  --input: 220 35% 17%;
   --ring: 142 71% 45%;
 }
 
@@ -87,86 +89,106 @@
     @apply border-border;
   }
   body {
+    font-family: 'Alexandria', sans-serif;
     @apply bg-background text-foreground antialiased selection:bg-primary/30 selection:text-primary;
   }
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display);
-    @apply tracking-tight;
+    font-family: 'Alexandria', sans-serif;
+    @apply font-semibold tracking-tight;
   }
 
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  /* Force Alexandria for Arabic (RTL) too */
+  [dir="rtl"] * {
+    font-family: 'Alexandria', sans-serif;
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { @apply bg-muted rounded-full; }
-  ::-webkit-scrollbar-thumb:hover { @apply bg-muted-foreground; }
+  ::-webkit-scrollbar-thumb { @apply bg-border rounded-full; }
+  ::-webkit-scrollbar-thumb:hover { @apply bg-muted-foreground/50; }
 }
 
-/* ── Styled select (applies globally) ── */
-.styled-select,
+/* ── Custom Select ── */
+select,
 select.styled-select {
   appearance: none;
   -webkit-appearance: none;
-  display: flex;
+  display: block;
   height: 3rem;
   width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid hsl(var(--border));
-  background-color: hsl(var(--background) / 0.5);
-  padding: 0 2.5rem 0 1rem;
+  border-radius: 0.875rem;
+  border: 1.5px solid hsl(var(--border));
+  background-color: hsl(var(--card));
+  padding: 0 2.75rem 0 1rem;
   font-size: 0.875rem;
+  font-family: 'Alexandria', sans-serif;
+  font-weight: 500;
   color: hsl(var(--foreground));
   cursor: pointer;
   outline: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.75rem center;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  background-position: right 0.875rem center;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
 }
-.styled-select:focus {
+select:focus,
+select.styled-select:focus {
   border-color: hsl(var(--primary));
-  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.2);
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.15);
 }
-.styled-select option {
+select:hover:not(:focus),
+select.styled-select:hover:not(:focus) {
+  border-color: hsl(var(--muted-foreground) / 0.4);
+}
+select option,
+select.styled-select option {
   background-color: hsl(var(--popover));
   color: hsl(var(--popover-foreground));
+  font-family: 'Alexandria', sans-serif;
+}
+select option:disabled,
+select.styled-select option:disabled {
+  color: hsl(var(--muted-foreground));
 }
 
 /* RTL arrow flip */
-[dir="rtl"] .styled-select {
-  padding: 0 1rem 0 2.5rem;
-  background-position: left 0.75rem center;
+[dir="rtl"] select,
+[dir="rtl"] select.styled-select {
+  padding: 0 1rem 0 2.75rem;
+  background-position: left 0.875rem center;
 }
 
-/* Legacy inline select elements (pages that don't use .styled-select class) */
-select:not(.styled-select) {
-  appearance: none;
-  -webkit-appearance: none;
-  display: flex;
-  height: 3rem;
-  width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid hsl(var(--border));
-  background-color: hsl(var(--background) / 0.5);
-  padding: 0 2.5rem 0 1rem;
-  font-size: 0.875rem;
-  color: hsl(var(--foreground));
-  cursor: pointer;
-  outline: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.75rem center;
-  transition: border-color 0.15s, box-shadow 0.15s;
+/* ── Glass Panel ── */
+.glass-panel {
+  @apply bg-card/80 backdrop-blur-xl border border-white/10 dark:border-white/5 shadow-xl shadow-black/5;
 }
-select:not(.styled-select):focus {
-  border-color: hsl(var(--primary));
-  box-shadow: 0 0 0 2px hsl(var(--primary) / 0.2);
+
+/* ── Glow Effects ── */
+.glow-primary {
+  box-shadow: 0 0 40px hsl(var(--primary) / 0.25), 0 0 80px hsl(var(--primary) / 0.1);
 }
-select:not(.styled-select) option {
-  background-color: hsl(var(--popover));
-  color: hsl(var(--popover-foreground));
+
+/* ── Auth background gradient ── */
+.auth-gradient {
+  background: 
+    radial-gradient(ellipse 80% 60% at 20% 10%, hsl(var(--primary) / 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 80% at 80% 80%, hsl(142 71% 55% / 0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 50% 50%, hsl(220 60% 12%) 0%, hsl(var(--background)) 100%);
 }
-[dir="rtl"] select:not(.styled-select) {
-  padding: 0 1rem 0 2.5rem;
-  background-position: left 0.75rem center;
+
+/* ── Staggered fade-in ── */
+.stagger-1 { animation: fadeSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.stagger-2 { animation: fadeSlideUp 0.4s 0.06s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.stagger-3 { animation: fadeSlideUp 0.4s 0.12s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.stagger-4 { animation: fadeSlideUp 0.4s 0.18s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+/* ── Card hover lift ── */
+.card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px hsl(var(--foreground) / 0.08);
 }
 
 @keyframes fadeIn {
@@ -175,8 +197,33 @@ select:not(.styled-select) option {
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.4); }
+  50% { box-shadow: 0 0 0 8px hsl(var(--primary) / 0); }
 }
 
 @keyframes accordion-down {
@@ -186,8 +233,4 @@ select:not(.styled-select) option {
 @keyframes accordion-up {
   from { height: var(--radix-accordion-content-height); }
   to { height: 0; }
-}
-
-.glass-panel {
-  @apply bg-card/70 backdrop-blur-xl border border-white/10 dark:border-white/5 shadow-xl shadow-black/5;
 }
