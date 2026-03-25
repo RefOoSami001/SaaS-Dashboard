@@ -1,12 +1,11 @@
 import { ReactNode, useEffect } from 'react';
 import { useLocation, Link } from 'wouter';
 import { useAppStore } from '@/store/use-app-store';
-import { translations, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { 
   LayoutDashboard, 
   MessageSquare, 
   Send, 
-  Users, 
   Bot, 
   LogOut, 
   Moon, 
@@ -46,9 +45,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
     { icon: LayoutDashboard, label: t(lang, 'nav.dashboard'), path: '/dashboard' },
     { icon: Smartphone, label: t(lang, 'nav.sessions'), path: '/sessions' },
     { icon: Send, label: t(lang, 'nav.sendMessage'), path: '/send' },
-    { icon: Users, label: t(lang, 'nav.bulkSend'), path: '/bulk' },
     { icon: Bot, label: t(lang, 'nav.aiAgents'), path: '/ai-agents' },
-    { icon: MessageSquare, label: t(lang, 'nav.contacts'), path: '/contacts' },
   ];
 
   const handleLogout = () => {

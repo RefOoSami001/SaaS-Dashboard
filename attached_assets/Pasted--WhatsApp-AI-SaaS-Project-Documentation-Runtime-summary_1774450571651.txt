@@ -1,0 +1,407 @@
+# WhatsApp AI SaaS - Project Documentation
+
+## Runtime summary
+- Multi-tenant WhatsApp sessions using Baileys.
+- Inbound WhatsApp messages are routed to a single in-process AI reply queue.
+- Each session can have at most one configured Gemini AI agent.
+
+## Authentication
+- All API routes under `/api/*` (except `GET /health`, `GET /`) require a JWT Bearer token.
+- JWT is obtained from:
+  - `POST /api/auth/register`
+  - `POST /api/auth/login`
+- Swagger/OpenAPI (if enabled) uses the `Authorization: Bearer <token>` header.
+
+## Common response formats
+
+### Success
+1. `sendOk(res, data)` responses:
+```json
+{
+  "success": true,
+  "data": { }
+}
+```
+2. `sendOk(res, { ok: true })` responses:
+```json
+{
+  "success": true,
+  "data": { "ok": true }
+}
+```
+
+### Error
+App errors returned via `sendError()` when the error is an `AppError`:
+```json
+{
+  "success": false,
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "Human readable message"
+  }
+}
+```
+
+If the error is not an `AppError` (for example, zod validation errors), the server returns:
+```json
+{
+  "success": false,
+  "error": {
+    "code": "INTERNAL_ERROR",
+    "message": "Internal server error or validation/runtime message"
+  }
+}
+```
+
+## AppError codes
+- `UNAUTHORIZED` (HTTP 401) - missing/invalid JWT
+- `EMAIL_IN_USE` (HTTP 409) - registering an email that already exists
+- `INVALID_CREDENTIALS` (HTTP 401) - login credentials mismatch
+- `SESSION_NOT_FOUND` (HTTP 404) - session does not exist for the user
+- `AGENT_NOT_FOUND` (HTTP 404) - no AI agent configured for the session
+- `GEMINI_KEY_REQUIRED` (HTTP 400) - creating an agent without a Gemini key
+- `SESSION_OFFLINE` (HTTP 409) - sending a WhatsApp message while disconnected
+
+## Environment variables
+These are defined in `.env.example`:
+- `MONGO_URI` - MongoDB connection string
+- `PORT` - HTTP server port
+- `NODE_ENV` - `development` | `production` | `test`
+- `JWT_SECRET` - JWT signing secret (min length enforced)
+- `ENCRYPTION_KEY` - 64 hex chars; used to encrypt Gemini API keys
+- `CORS_ORIGIN` - allowed origins (production usage)
+- `AI_REPLY_MAX_PER_MINUTE` - per-process rate limit for AI replies
+- `AI_MEMORY_MAX_MESSAGES` - global max messages kept in memory history (per conversation)
+
+## Removed features
+- Contacts:
+  - No `/api/contacts/*` endpoints exist.
+  - Contact sync/storage has been removed.
+- Emoji reactions to inbound messages:
+  - No emoji-reaction automation exists anymore.
+
+## API Endpoints
+
+### GET `/health`
+- Auth: none
+- Response (200):
+```json
+{ "ok": true, "timestamp": "ISO_DATE_TIME" }
+```
+
+### GET `/`
+- Auth: none
+- Response (200):
+```json
+{
+  "ok": true,
+  "name": "whatsapp-ai-saas-backend",
+  "version": "1.0.0",
+  "environment": "string",
+  "health": "/health",
+  "api": "/api",
+  "swagger": "/api/docs",
+  "openapi": "/api/openapi.json"
+}
+```
+
+---
+### GET `/api/openapi.json`
+- Auth: none (Swagger setup is server-side)
+- Availability:
+  - This route is only registered when `docs/openapi.json` exists.
+- Responses:
+  - 200: OpenAPI JSON spec
+  - 503 (when spec is missing):
+```json
+{
+  "success": false,
+  "error": {
+    "code": "OPENAPI_MISSING",
+    "message": "OpenAPI spec not found"
+  }
+}
+```
+
+### GET `/api/docs`
+- Auth: none
+- Returns: Swagger UI web page (served by `swagger-ui-express`)
+
+---
+### POST `/api/auth/register`
+- Auth: none
+- Body:
+```json
+{ "email": "user@example.com", "password": "yourpassword12" }
+```
+- Success (201):
+```json
+{
+  "success": true,
+  "data": {
+    "token": "JWT_TOKEN",
+    "user": { "id": "USER_ID", "email": "user@example.com" }
+  }
+}
+```
+- Errors:
+  - 409 `EMAIL_IN_USE`
+  - 500 `INTERNAL_ERROR` (including validation/runtime errors)
+
+### POST `/api/auth/login`
+- Auth: none
+- Body:
+```json
+{ "email": "user@example.com", "password": "yourpassword12" }
+```
+- Success (200):
+```json
+{
+  "success": true,
+  "data": {
+    "token": "JWT_TOKEN",
+    "user": { "id": "USER_ID", "email": "user@example.com" }
+  }
+}
+```
+- Errors:
+  - 401 `INVALID_CREDENTIALS`
+  - 500 `INTERNAL_ERROR`
+
+---
+### POST `/api/sessions`
+- Auth: bearer JWT required
+- Body:
+```json
+{ "label": "Optional session label" }
+```
+- Success (201):
+```json
+{
+  "success": true,
+  "data": {
+    "sessionId": "SESSION_PUBLIC_UUID",
+    "status": "disconnected",
+    "label": "Optional session label",
+    "createdAt": "ISO_DATE_TIME"
+  }
+}
+```
+- Errors:
+  - 401 `UNAUTHORIZED`
+  - 500 `INTERNAL_ERROR`
+
+### GET `/api/sessions`
+- Auth: bearer JWT required
+- Success (200):
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "sessionId": "SESSION_PUBLIC_UUID",
+      "status": "connected|connecting|qr_pending|disconnected|error",
+      "phoneNumber": "optional",
+      "label": "optional",
+      "createdAt": "ISO_DATE_TIME"
+    }
+  ]
+}
+```
+- Errors:
+  - 401 `UNAUTHORIZED`
+  - 500 `INTERNAL_ERROR`
+
+### GET `/api/sessions/{publicId}`
+- Auth: bearer JWT required
+- Success (200):
+```json
+{ "success": true, "data": { "sessionId": "...", "status": "...", "phoneNumber": "optional", "label": "optional" } }
+```
+- Errors:
+  - 401 `UNAUTHORIZED`
+  - 404 `SESSION_NOT_FOUND`
+  - 500 `INTERNAL_ERROR`
+
+### DELETE `/api/sessions/{publicId}`
+- Auth: bearer JWT required
+- Success (200):
+```json
+{ "success": true, "data": { "ok": true } }
+```
+- Errors:
+  - 401 `UNAUTHORIZED`
+  - 404 `SESSION_NOT_FOUND`
+  - 500 `INTERNAL_ERROR`
+
+### POST `/api/sessions/{publicId}/start`
+- Auth: bearer JWT required
+- Success (200):
+```json
+{
+  "success": true,
+  "data": {
+    "session": { "sessionId": "...", "status": "connected|qr_pending|connecting|...", "createdAt": "ISO_DATE_TIME" },
+    "qrCode": "optional"
+  }
+}
+```
+- Errors:
+  - 401 `UNAUTHORIZED`
+  - 404 `SESSION_NOT_FOUND`
+  - 500 `INTERNAL_ERROR`
+
+### POST `/api/sessions/{publicId}/stop`
+- Auth: bearer JWT required
+- Success (200):
+```json
+{ "success": true, "data": { "ok": true } }
+```
+- Errors:
+  - 401 `UNAUTHORIZED`
+  - 404 `SESSION_NOT_FOUND`
+  - 500 `INTERNAL_ERROR`
+
+---
+### POST `/api/sessions/{publicId}/send`
+Send an outbound WhatsApp message via an already connected session.
+- Auth: bearer JWT required
+- Body:
+```json
+{ "to": "20101234567890", "text": "Hello" }
+```
+- Success (200):
+```json
+{ "success": true, "data": { "ok": true } }
+```
+- Errors:
+  - 401 `UNAUTHORIZED`
+  - 404 `SESSION_NOT_FOUND`
+  - 409 `SESSION_OFFLINE`
+  - 500 `INTERNAL_ERROR` (including validation/runtime)
+
+---
+## AI Agents (Gemini auto-reply)
+
+### GET `/api/sessions/{publicId}/ai-agent`
+- Auth: bearer JWT required
+- Success (200):
+```json
+{
+  "success": true,
+  "data": {
+    "agentId": "AGENT_DB_ID",
+    "sessionPublicId": "SESSION_PUBLIC_UUID",
+    "sessionLabel": "optional",
+    "businessName": "string",
+    "businessDescription": "string",
+    "languagePreference": "string",
+    "toneOfVoice": "string",
+    "enabled": true,
+    "hasGeminiKey": true,
+    "updatedAt": "ISO_DATE_TIME",
+    "typingIndicator": { "enabled": true, "typingDurationMs": 1000 },
+    "memoryMessageLimit": 50
+  }
+}
+```
+- Errors:
+  - 401 `UNAUTHORIZED`
+  - 404 `SESSION_NOT_FOUND` or `AGENT_NOT_FOUND`
+  - 500 `INTERNAL_ERROR`
+
+### PUT `/api/sessions/{publicId}/ai-agent`
+Create or replace an agent configuration for the session.
+- Auth: bearer JWT required
+- Body (aligned with business identity + chat behavior):
+```json
+{
+  "geminiApiKey": "GEMINI_API_KEY",
+  "businessName": "Your business name",
+  "businessDescription": "Business context used in the system prompt",
+  "languagePreference": "en",
+  "toneOfVoice": "professional",
+  "enabled": true,
+  "memoryMessageLimit": 50,
+  "typingIndicator": {
+    "enabled": true,
+    "typingDurationMs": 900
+  }
+}
+```
+- Notes:
+  - `geminiApiKey` is required only when creating an agent that does not exist yet.
+  - `memoryMessageLimit` controls how many past messages are sent to Gemini as context for each reply.
+  - `typingIndicator` controls whether the bot sends a WhatsApp composing presence update and waits `typingDurationMs` before generating the reply.
+- Success (200):
+```json
+{ "success": true, "data": { "agentId": "...", "businessName": "..." } }
+```
+- Errors:
+  - 400 `GEMINI_KEY_REQUIRED` (creating without key)
+  - 401 `UNAUTHORIZED`
+  - 404 `SESSION_NOT_FOUND`
+  - 500 `INTERNAL_ERROR`
+
+### PATCH `/api/sessions/{publicId}/ai-agent`
+Partial update for the agent.
+- Auth: bearer JWT required
+- Body: same fields as `PUT`, but all fields are optional and the request must include at least one field.
+- Success (200):
+```json
+{ "success": true, "data": { "agentId": "...", "enabled": true } }
+```
+- Errors:
+  - 401 `UNAUTHORIZED`
+  - 404 `SESSION_NOT_FOUND` or `AGENT_NOT_FOUND`
+  - 500 `INTERNAL_ERROR` (including empty patch/validation errors)
+
+### DELETE `/api/sessions/{publicId}/ai-agent`
+Unassign/remove the agent from the session.
+- Auth: bearer JWT required
+- Success (200):
+```json
+{ "success": true, "data": { "ok": true } }
+```
+- Errors:
+  - 401 `UNAUTHORIZED`
+  - 404 `SESSION_NOT_FOUND` or `AGENT_NOT_FOUND`
+  - 500 `INTERNAL_ERROR`
+
+---
+### GET `/api/ai-agents`
+List all AI agents for the authenticated user (one per session with an agent).
+- Auth: bearer JWT required
+- Success (200):
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "agentId": "AGENT_DB_ID",
+      "sessionPublicId": "SESSION_PUBLIC_UUID",
+      "sessionLabel": "optional",
+      "businessName": "string",
+      "businessDescription": "string",
+      "languagePreference": "string",
+      "toneOfVoice": "string",
+      "enabled": true,
+      "hasGeminiKey": true,
+      "updatedAt": "ISO_DATE_TIME",
+      "typingIndicator": { "enabled": true, "typingDurationMs": 1000 },
+      "memoryMessageLimit": 50
+    }
+  ]
+}
+```
+- Errors:
+  - 401 `UNAUTHORIZED`
+  - 500 `INTERNAL_ERROR`
+
+---
+## Notes on inbound WhatsApp replies (behavior)
+- When an inbound message arrives, the server appends it to conversation memory and enqueues an AI reply job.
+- If the WhatsApp session is connected but the agent is missing, the queue sends a fallback instruction message.
+- If the WhatsApp session is connected but the agent is disabled, no reply is sent.
+- If the WhatsApp session is offline, no reply is sent.
+

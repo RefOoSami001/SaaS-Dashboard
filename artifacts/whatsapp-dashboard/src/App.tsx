@@ -9,10 +9,8 @@ import Register from "@/pages/auth/Register";
 import Dashboard from "@/pages/Dashboard";
 import Sessions from "@/pages/sessions/Sessions";
 import Send from "@/pages/messages/Send";
-import BulkSend from "@/pages/messages/BulkSend";
 import AiAgents from "@/pages/agents/AiAgents";
 import ConfigureAgent from "@/pages/agents/ConfigureAgent";
-import Contacts from "@/pages/contacts/Contacts";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -35,10 +33,8 @@ function Router() {
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/sessions" component={Sessions} />
       <Route path="/send" component={Send} />
-      <Route path="/bulk" component={BulkSend} />
       <Route path="/ai-agents" component={AiAgents} />
       <Route path="/ai-agents/:sessionId" component={ConfigureAgent} />
-      <Route path="/contacts" component={Contacts} />
       
       <Route component={NotFound} />
     </Switch>

@@ -7,10 +7,10 @@ import { Input } from '@/components/ui/Input';
 import { useAppStore } from '@/store/use-app-store';
 import { t } from '@/lib/i18n';
 import { useAiAgent, useCreateOrUpdateAgent, usePatchAgent, useDeleteAgent } from '@/hooks/use-agents';
-import { 
-  ArrowLeft, Save, Trash2, CheckCircle2, Building2, Globe2, 
-  FileText, ShoppingBag, MessageCircle, Key, Brain, 
-  Keyboard, Clock, Hash, Zap, ZapOff, Bot
+import {
+  ArrowLeft, Save, Trash2, CheckCircle2, Building2, Globe2,
+  FileText, MessageCircle, Key, Brain,
+  Keyboard, Clock, Zap, ZapOff
 } from 'lucide-react';
 
 function ToggleSwitch({ checked, onChange, size = 'md' }: { checked: boolean; onChange: (v: boolean) => void; size?: 'sm' | 'md' }) {
@@ -81,16 +81,14 @@ export default function ConfigureAgent() {
   const [formData, setFormData] = useState({
     businessName: '',
     businessDescription: '',
-    servicesAndProducts: '',
     languagePreference: 'Auto',
     toneOfVoice: 'Professional and helpful',
     geminiApiKey: '',
-    enabled: false,
-    memoryRetentionMessageCount: 10,
+    enabled: true,
+    memoryMessageLimit: 20,
     typingIndicator: {
       enabled: true,
       typingDurationMs: 1500,
-      minWordCount: 5
     }
   });
 
@@ -99,16 +97,14 @@ export default function ConfigureAgent() {
       setFormData({
         businessName: agent.businessName || '',
         businessDescription: agent.businessDescription || '',
-        servicesAndProducts: agent.servicesAndProducts || '',
         languagePreference: agent.languagePreference || 'Auto',
         toneOfVoice: agent.toneOfVoice || '',
         geminiApiKey: '',
         enabled: !!agent.enabled,
-        memoryRetentionMessageCount: agent.memoryRetentionMessageCount || 10,
+        memoryMessageLimit: agent.memoryMessageLimit ?? 20,
         typingIndicator: {
           enabled: agent.typingIndicator?.enabled ?? true,
           typingDurationMs: agent.typingIndicator?.typingDurationMs ?? 1500,
-          minWordCount: agent.typingIndicator?.minWordCount ?? 5
         }
       });
     }
@@ -120,8 +116,18 @@ export default function ConfigureAgent() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const payload: any = { ...formData };
-    if (!payload.geminiApiKey) delete payload.geminiApiKey;
+    const payload: any = {
+      businessName: formData.businessName,
+      businessDescription: formData.businessDescription,
+      languagePreference: formData.languagePreference,
+      toneOfVoice: formData.toneOfVoice,
+      enabled: formData.enabled,
+      memoryMessageLimit: formData.memoryMessageLimit,
+      typingIndicator: formData.typingIndicator,
+    };
+    if (formData.geminiApiKey) {
+      payload.geminiApiKey = formData.geminiApiKey;
+    }
     if (agent) {
       patch.mutate({ sessionId, data: payload });
     } else {
@@ -182,15 +188,14 @@ export default function ConfigureAgent() {
                       {t(lang, 'configure.language')}
                     </label>
                     <select
-                      className="styled-select"
                       value={formData.languagePreference}
                       onChange={e => update({ languagePreference: e.target.value })}
                     >
-                      <option>Auto</option>
-                      <option>English</option>
-                      <option>Arabic</option>
-                      <option>Spanish</option>
-                      <option>French</option>
+                      <option value="Auto">Auto</option>
+                      <option value="English">English</option>
+                      <option value="Arabic">Arabic</option>
+                      <option value="Spanish">Spanish</option>
+                      <option value="French">French</option>
                     </select>
                   </div>
                 </div>
@@ -257,17 +262,17 @@ export default function ConfigureAgent() {
 
                 <SliderField
                   label={t(lang, 'configure.memory')}
-                  value={formData.memoryRetentionMessageCount}
+                  value={formData.memoryMessageLimit}
                   min={1}
                   max={100}
-                  onChange={v => update({ memoryRetentionMessageCount: v })}
+                  onChange={v => update({ memoryMessageLimit: v })}
                   description={t(lang, 'configure.memoryDesc')}
                   icon={Brain}
                 />
               </CardContent>
             </Card>
 
-            {/* Humanized Typing */}
+            {/* Typing Indicator */}
             <Card>
               <CardContent className="p-6 space-y-5">
                 <div className="flex items-center justify-between pb-3 border-b border-border">
@@ -275,7 +280,10 @@ export default function ConfigureAgent() {
                     <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
                       <Keyboard className="w-4 h-4" />
                     </div>
-                    <h3 className="font-bold">{t(lang, 'configure.typingTitle')}</h3>
+                    <div>
+                      <h3 className="font-bold">{t(lang, 'configure.typingTitle')}</h3>
+                      <p className="text-xs text-muted-foreground">Shows "typing…" before each reply</p>
+                    </div>
                   </div>
                   <ToggleSwitch
                     checked={formData.typingIndicator.enabled}
@@ -284,7 +292,7 @@ export default function ConfigureAgent() {
                   />
                 </div>
 
-                <div className={`space-y-5 transition-opacity duration-200 ${!formData.typingIndicator.enabled ? 'opacity-40 pointer-events-none' : ''}`}>
+                <div className={`transition-opacity duration-200 ${!formData.typingIndicator.enabled ? 'opacity-40 pointer-events-none' : ''}`}>
                   <SliderField
                     label={t(lang, 'configure.typingDuration')}
                     value={formData.typingIndicator.typingDurationMs}
@@ -292,14 +300,6 @@ export default function ConfigureAgent() {
                     max={5000}
                     onChange={v => updateTyping({ typingDurationMs: v })}
                     icon={Clock}
-                  />
-                  <SliderField
-                    label={t(lang, 'configure.minWords')}
-                    value={formData.typingIndicator.minWordCount}
-                    min={1}
-                    max={50}
-                    onChange={v => updateTyping({ minWordCount: v })}
-                    icon={Hash}
                   />
                 </div>
               </CardContent>

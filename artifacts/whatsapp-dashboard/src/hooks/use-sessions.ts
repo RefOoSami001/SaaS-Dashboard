@@ -6,8 +6,9 @@ export function useSessions() {
   return useQuery({
     queryKey: ['sessions'],
     queryFn: async () => {
+      // res = { success: true, data: [...] }
       const res: any = await api.get('/sessions');
-      return Array.isArray(res.data) ? res.data : res.data.sessions || [];
+      return Array.isArray(res.data) ? res.data : [];
     },
     retry: false,
     refetchInterval: 8000,
@@ -18,8 +19,9 @@ export function useSession(sessionId: string) {
   return useQuery({
     queryKey: ['sessions', sessionId],
     queryFn: async () => {
+      // res = { success: true, data: { sessionId, status, ... } }
       const res: any = await api.get(`/sessions/${sessionId}`);
-      return res.data;
+      return res.data ?? null;
     },
     enabled: !!sessionId,
     refetchInterval: (query) => {
@@ -34,10 +36,11 @@ export function useCreateSession() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: { label?: string }) => {
+      // res = { success: true, data: { sessionId, status, ... } }
       return await api.post('/sessions', data);
     },
     onSuccess: () => {
-      toast.success('Session created successfully');
+      toast.success('Session created');
       queryClient.invalidateQueries({ queryKey: ['sessions'] });
     },
   });
@@ -47,6 +50,7 @@ export function useStartSession() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (sessionId: string) => {
+      // res = { success: true, data: { session: {...}, qrCode: "..." } }
       return await api.post(`/sessions/${sessionId}/start`);
     },
     onSuccess: (_, sessionId) => {
@@ -77,7 +81,7 @@ export function useDeleteSession() {
       return await api.delete(`/sessions/${sessionId}`);
     },
     onSuccess: () => {
-      toast.success('Session deleted permanently');
+      toast.success('Session deleted');
       queryClient.invalidateQueries({ queryKey: ['sessions'] });
     },
   });

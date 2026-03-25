@@ -165,7 +165,7 @@ export default function Dashboard() {
             ) : (
               <div className="space-y-2">
                 {sessions.slice(0, 6).map((session: any) => {
-                  const agent = agents.find((a: any) => a.sessionId === session.sessionId);
+                  const agent = agents.find((a: any) => a.sessionPublicId === session.sessionId);
                   return (
                     <div key={session.sessionId} className="flex items-center gap-3 p-3 rounded-xl bg-muted/20 hover:bg-muted/40 transition-colors">
                       <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${
