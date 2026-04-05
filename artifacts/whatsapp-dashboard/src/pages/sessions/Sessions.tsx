@@ -31,7 +31,7 @@ function QRModal({ sessionId, initialQrCode, onClose }: { sessionId: string; ini
   const { data: session } = useSession(sessionId);
   const start = useStartSession();
 
-  const rawQr = initialQrCode;
+  const rawQr = session?.qrCode || initialQrCode;
   const qrCodeToShow = normalizeQrCode(rawQr);
 
   return (
